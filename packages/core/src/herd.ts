@@ -54,6 +54,7 @@ import { describeWork, listWork } from "./team-command.ts";
 import { type CoreTexts, coreTexts } from "./texts.ts";
 import { WaitWatch } from "./waiting.ts";
 import { Watchdog } from "./watchdog.ts";
+import type { EvidenceReader } from "./work-context.ts";
 import { createWorkPlan } from "./work-plan.ts";
 import { recapWork } from "./work-recap.ts";
 import { reviseWork } from "./work-revision.ts";
@@ -163,6 +164,10 @@ export class Herd {
           checkPreflight: (taskId, call) => blockDeniedOfficePreflight(this.ctx, taskId, call),
           denied: (title) => this.texts.appDenied(title),
           ack: (taskId, text) => this.runner.ack(taskId, text),
+          evidenceFor: (taskId) => {
+            const f = this.ctx.following.get(taskId);
+            return f && !f.ended ? f.workEvidence : undefined;
+          },
         },
       ),
       // A 「重试」 card is kept with the owner's cards when it goes out, so it can be closed later.
@@ -605,8 +610,19 @@ export class Herd {
     images?: OwnerImage[],
     allowed?: readonly OutboundStep[],
     from: PromptFrom = "owner",
+    workEvidence?: EvidenceReader,
   ): Promise<{ taskId: string; turn: Promise<RunResult> }> {
-    return this.runner.startTask(profileId, cwd, ownerText, prompt, model, images, allowed, from);
+    return this.runner.startTask(
+      profileId,
+      cwd,
+      ownerText,
+      prompt,
+      model,
+      images,
+      allowed,
+      from,
+      workEvidence,
+    );
   }
 
   /**

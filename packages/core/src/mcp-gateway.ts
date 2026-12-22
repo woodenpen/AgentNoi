@@ -17,6 +17,7 @@ import {
   TOOL_SHOW_TOOL,
   type ToolCatalog,
 } from "./tool-catalog.ts";
+import { type EvidenceReader, evidenceTool } from "./work-context.ts";
 
 export interface JsonRpcMessage {
   jsonrpc: "2.0";
@@ -174,6 +175,7 @@ export interface AppTools {
 export const DOCS_CHECK_TOOL = "DOCS_CHECK";
 
 export interface GatewayOptions {
+  evidenceFor?: (taskId: string) => EvidenceReader | undefined;
   /** The connected apps now, if any. */
   apps?: () => AppTools | undefined;
   /** The catalog every connection's tools are read from (ADR 0110); absent → no entry tools. */
@@ -217,6 +219,7 @@ export function slugsOf(name: string, args: unknown): string[] | string {
 /** Names an agent calls directly; `tool_call` refuses them. */
 const RESERVED = new Set([
   HERD_REPORT_TOOL.name,
+  evidenceTool.name,
   HERD_ACK_TOOL.name,
   TOOL_SEARCH,
   TOOL_SHOW,
@@ -303,6 +306,7 @@ export class McpGateway {
         return answer({
           tools: [
             HERD_REPORT_TOOL,
+            ...(this.opts.evidenceFor?.(taskId) ? [evidenceTool] : []),
             ...(this.opts.ack === undefined ? [] : [HERD_ACK_TOOL]),
             ...(await this.docsTool()),
             ...(this.opts.catalog === undefined
@@ -312,6 +316,20 @@ export class McpGateway {
         });
       case "tools/call": {
         if (ready?.() === false) return answer(toolText("the task session is not ready", true));
+        if (params.name === evidenceTool.name) {
+          const read = this.opts.evidenceFor?.(taskId);
+          if (!read) return answer(toolText("Evidence is unavailable for this turn.", true));
+          try {
+            return answer(toolText(JSON.stringify(read(params.arguments))));
+          } catch {
+            return answer(
+              toolText(
+                "Evidence unavailable. Check the listed ref, offset and remaining reads.",
+                true,
+              ),
+            );
+          }
+        }
         if (params.name === HERD_ACK_TOOL.name && this.opts.ack !== undefined) {
           const text = (params.arguments as { text?: unknown } | undefined)?.text;
           if (typeof text !== "string" || text.trim() === "") {

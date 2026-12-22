@@ -30,6 +30,7 @@ import type { TranscriptEntry } from "./store.ts";
 import { askSummary, flushReply, notice, sendReport, setReport } from "./task-report.ts";
 import { projectName, taskTitle } from "./tasks.ts";
 import type { CoreTexts } from "./texts.ts";
+import type { EvidenceReader } from "./work-context.ts";
 import type { TaskWorkspace } from "./workspace.ts";
 
 export const SESSION_IDLE_MINUTES = 60;
@@ -104,6 +105,7 @@ export class TaskRunner {
     images: OwnerImage[] = [],
     allowed: readonly OutboundStep[] = [],
     from: PromptFrom = "owner",
+    workEvidence?: EvidenceReader,
   ): Promise<{ taskId: string; turn: Promise<RunResult> }> {
     if (this.stopping) return Promise.reject(new Error("AgentHerd is stopping"));
     const abort = new AbortController();
@@ -117,6 +119,7 @@ export class TaskRunner {
       allowed,
       from,
       abort,
+      workEvidence,
     ).finally(() => {
       if (launch.task !== undefined) this.startingTasks.delete(launch.task);
       this.starting.delete(abort);
@@ -136,6 +139,7 @@ export class TaskRunner {
     allowed: readonly OutboundStep[],
     from: PromptFrom,
     abort: AbortController,
+    workEvidence?: EvidenceReader,
   ): Promise<{ taskId: string; turn: Promise<RunResult> }> {
     const { signal } = abort;
     signal.throwIfAborted();
@@ -159,6 +163,7 @@ export class TaskRunner {
     }
     const now = ctx.clock.now().toISOString();
     const f: Following = {
+      ...(workEvidence ? { workEvidence } : {}),
       task: {
         id: sessionId,
         title: taskTitle(ownerText),
@@ -263,6 +268,10 @@ export class TaskRunner {
     const turn = this.promptTask(f.task.id, prompt, images, from, true);
     delete f.starting;
     void this.pump(f);
+    if (f.workEvidence)
+      return turn.finally(() => {
+        delete f.workEvidence;
+      });
     return turn;
   }
 

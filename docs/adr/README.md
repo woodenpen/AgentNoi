@@ -123,3 +123,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0117](0117-owner-recaps-of-team-deliveries.md) | Prepare a personal recap from verified excerpts of the saved terminal outputs | Accepted in Agent-Noi |
 | [0118](0118-desktop-owner-channel.md) | Run the owner conversation locally and attach an optional Feishu transport to the running supervisor | Accepted in Agent-Noi |
 | [0119](0119-qqbot-owner-chat.md) | Pair QQ private chat with the desktop owner using a scan or an existing DSH bot | Accepted in Agent-Noi |
+| [0120](0120-team-evidence-on-demand.md) | Hand off compact state, retrieve scoped evidence and track its consumers | Accepted in Agent-Noi |

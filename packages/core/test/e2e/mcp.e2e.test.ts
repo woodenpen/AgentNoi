@@ -12,6 +12,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Herd } from "../../src/herd.ts";
 import { type AppToolInfo, type AppTools, UnknownTokenError } from "../../src/mcp-gateway.ts";
 import { Store } from "../../src/store.ts";
+import { sourceRef } from "../../src/work-context.ts";
+import { createWorkPlan } from "../../src/work-plan.ts";
 
 const BIN = fileURLToPath(new URL("../../../mock-agent/bin/mock-agent.ts", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "agentherd-mcp-"));
@@ -75,6 +77,71 @@ const report = (state: string, summary: string) => ({
   id: 1,
   method: "tools/call",
   params: { name: "herd_report", arguments: { state, summary } },
+});
+
+describe("E2E-NOI-CONTEXT", () => {
+  it("binds herd_evidence to the consuming ACP turn, including when its task stays open", async () => {
+    const { herd, tokens, channel } = await setup(profile(SLOW));
+    const plan = createWorkPlan(herd.store, {
+      goal: "Prepare a handover",
+      steps: [
+        {
+          key: "source",
+          task: "Check the notice",
+          deliverable: "Notice",
+          needs: [],
+          mode: "agent",
+        },
+        {
+          key: "draft",
+          task: "Draft a note",
+          deliverable: "Note",
+          needs: ["source"],
+          mode: "agent",
+        },
+      ],
+    });
+    const job = channel.say(`/team run ${plan.id} --agent mock`);
+    await vi.waitFor(
+      () => {
+        expect(tokens.length).toBe(2);
+        expect(herd.store.workTeams.get(plan.id)?.steps[1]?.child).toBeTruthy();
+      },
+      { timeout: 6000, interval: 10 },
+    );
+    const active = herd.store.workTeams.get(plan.id);
+    const source = active?.steps[0];
+    if (!active || !source || !tokens[0] || !tokens[1]) throw new Error("Missing task");
+    const ref = sourceRef(active, source);
+    const list = async (token: string) =>
+      JSON.stringify(
+        (await herd.mcp(token, { jsonrpc: "2.0", id: 1, method: "tools/list" }))?.result,
+      );
+    const call = async (token: string) =>
+      (
+        await herd.mcp(token, {
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name: "herd_evidence", arguments: { ref } },
+        })
+      )?.result;
+    expect(await list(tokens[0])).not.toContain("herd_evidence");
+    expect(await call(tokens[0])).toMatchObject({ isError: true });
+    expect(await list(tokens[1])).toContain("herd_evidence");
+    expect(await call(tokens[1])).toMatchObject({
+      content: [{ type: "text", text: expect.stringContaining('"text":"Done."') }],
+    });
+    await job;
+    const done = herd.store.workTeams.get(plan.id)?.steps[1];
+    expect(done).toMatchObject({
+      state: "done",
+      attempts: 1,
+      reads: [{ key: "source", ref, start: 0, end: 5 }],
+    });
+    expect(await list(tokens[1])).not.toContain("herd_evidence");
+    expect(await call(tokens[1])).toMatchObject({ isError: true });
+  }, 10000);
 });
 
 describe("E2E-MCP-HERD-REPORT", () => {

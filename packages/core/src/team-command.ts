@@ -5,6 +5,7 @@ import { bindGoalSource } from "./goal-followups.ts";
 import { researchTeamCommand } from "./research-team-command.ts";
 import type { Store } from "./store.ts";
 import type { TeamModel } from "./team-model.ts";
+import { sourceRef } from "./work-context.ts";
 import { proposeWork, type WorkRun, workStatus } from "./work-plan.ts";
 import { recapWork } from "./work-recap.ts";
 import { affectedSteps, reviseWork } from "./work-revision.ts";
@@ -15,6 +16,7 @@ export interface PersonalTeamOptions {
   profiles?: string[];
   defaultProfile?: string;
   agent?: WorkRuntime["agent"];
+  canReadEvidence?: WorkRuntime["canReadEvidence"];
   started?: (id: string) => void | Promise<void>;
   signal?: AbortSignal;
 }
@@ -56,6 +58,21 @@ export function describeWork(run: WorkRun, locale: Locale, key?: string): string
       `${zh ? "交付" : "Deliverable"} · ${key ? s.deliverable : clip(s.deliverable, 120)}`,
     );
     if (s.needs.length) rows.push(`${zh ? "依赖" : "Needs"} · ${s.needs.join(", ")}`);
+    if (s.contextFrom?.length)
+      rows.push(`${zh ? "可查阅" : "Optional sources"} · ${s.contextFrom.join(", ")}`);
+    if (key) {
+      if (s.state === "done")
+        rows.push(`${zh ? "交付版本" : "Delivery ref"} · ${sourceRef(run, s)}`);
+      if (s.handoff && s.handoff.facts.join("\n") !== s.output)
+        rows.push(`${zh ? "交接摘要" : "Handoff"} · ${s.handoff.facts.join("\n")}`);
+      for (const question of s.handoff?.open ?? [])
+        rows.push(`${zh ? "待确认" : "Open"} · ${question}`);
+      for (const read of s.reads ?? []) {
+        const range =
+          read.start === read.end ? (zh ? "未命中" : "no match") : `[${read.start}, ${read.end})`;
+        rows.push(`${zh ? "上次查阅" : "Last attempt read"} · ${read.ref} ${range}`);
+      }
+    }
     if (s.child) rows.push(`ACP · ${s.child}`);
     const assigned = run.settings?.assignments;
     if (assigned && Object.hasOwn(assigned, s.key))
@@ -184,6 +201,7 @@ export async function personalTeamCommand(
     const rt: WorkRuntime = {
       ...(opts.profiles ? { profiles: opts.profiles } : {}),
       ...(opts.agent ? { agent: opts.agent } : {}),
+      ...(opts.canReadEvidence ? { canReadEvidence: opts.canReadEvidence } : {}),
     };
     if (op === "plan" || op === "do") {
       if (!rest) throw new Error(help);

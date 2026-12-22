@@ -8,7 +8,7 @@ Applied ADRs: [0019](../adr/0019-relay-verbatim-board-and-reports.md),
 [0076](../adr/0076-westock-market-quotes-and-research-cli.md),
 [0077](../adr/0077-xueqiu-danjuan-fund-holdings.md),
 [0103](../adr/0103-wecom-office-tools-use-the-task-gateway.md),
-[0110](../adr/0110-one-tool-catalog-and-three-entry-tools.md).
+[0110](../adr/0110-one-tool-catalog-and-three-entry-tools.md), [0120](../adr/0120-team-evidence-on-demand.md).
 
 AgentHerd gives every task one MCP server, `agentherd`. Through it the agent reports progress
 (`herd_report`) and uses any tool of any source the owner has turned on, found through one
@@ -56,9 +56,19 @@ flowchart LR
 | `initialize` | `protocolVersion` as asked (fallback `2025-06-18`), `capabilities: { tools: {} }`, server info `agentherd` |
 | `notifications/initialized`, other notifications | Ignored |
 | `ping` | `{}` |
-| `tools/list` | `herd_report`, `herd_ack`, `DOCS_CHECK` and the three entry tools of §1b, one page, the same on every task |
+| `tools/list` | `herd_report`, `herd_ack`, `DOCS_CHECK` and the three entry tools of §1b, plus `herd_evidence` for a team assignment with sources during its first turn |
 | `tools/call` | §2 / §3; errors are tool results with `isError: true`, not JSON-RPC errors |
 | anything else | JSON-RPC error `-32601` |
+
+### Team delivery lookup
+
+`herd_evidence` is a task-local read outside the app catalog. The current token selects the
+assignment. The host validates the listed `ref`, optional literal `query` and optional UTF-16
+`offset`. Up to four requests per attempt can return up to 3,200 code units each, with source
+version, range, remaining budget, optional continuation offset and recorded file receipts.
+The call accepts no path or team identifier. The initial turn releases its reader when it
+settles. A resumed session cannot retrieve this material through an old reference.
+[ADR 0120](../adr/0120-team-evidence-on-demand.md)
 
 ## 1b. The catalog and the three entry tools (ADR 0110)
 
@@ -97,7 +107,7 @@ about in the last 10 minutes is refused with "ask the owner first", so no path o
 connection already open answers `已经开着了`. There is no tool to close one: a running task may
 be using it.
 
-**The Herder's own tools.** §2's `herd_report` and `herd_ack` stay apart from the catalog (they
+**The Herder's own tools.** §2's `herd_report` and `herd_ack` and the team reader `herd_evidence` stay apart from the catalog (they
 belong to one task's token). The Herder keeps its session, mailbox, memory, read, web and context
 tools (04-herder §1) and gains §1b's three and `connection_open`; its `feed_read`, `stock_quote`,
 `fund_holdings`, `plugin_call` and `plugin_skill` are gone, their sources now read through

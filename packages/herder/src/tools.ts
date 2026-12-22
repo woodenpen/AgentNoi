@@ -1068,6 +1068,14 @@ export function herderTools(
                 ),
               ),
               needs: arr(str()),
+              contextFrom: opt(
+                arr(
+                  str({
+                    description:
+                      "Extra step key to wait for and make available for lookup only. Direct inputs and their ancestors are already available. Omit unless a separate branch may help.",
+                  }),
+                ),
+              ),
             }),
           ),
         }),

@@ -84,7 +84,10 @@ it("requires an action for a declared file even if the planner proposes text onl
 });
 const text = (fn: (p: WorkPacket) => string | Promise<string>): TeamModel => ({
   ref: "test/model",
-  complete: async (_sys, raw) => fn(JSON.parse(raw) as WorkPacket),
+  complete: async (_sys, raw, _signal, format) =>
+    format?.name === "noi_context_choice"
+      ? '{"missing":"","source":""}'
+      : fn(JSON.parse(raw) as WorkPacket),
 });
 it("rejects an invalid graph before saving; accepts forward references, multiple terminals and single-step goals", () => {
   const db = store();
