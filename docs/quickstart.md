@@ -56,6 +56,31 @@ pnpm noi:desktop
 
 Check that both deliverables cover the two supplied changes. Find the task ID with `/team list`. Use `/team show ID STEP` to read one step's original output and `/team recap ID` to get excerpts in your current reply style.
 
+### Behavior tree
+
+Send these commands one at a time in desktop chat or a paired QQ private chat. You can skip onboarding. The rules run locally without a model. Pause before the deadline, wait 30 seconds, then ask why the reminder is still pending.
+
+```text
+/team tree remind 30s Stretch
+/team tree pause
+/team tree why
+/team tree resume
+```
+
+Pause applies only to these rules. On resume, the assistant checks current conditions, sends due reminders once, cancels checks on completed work and combines missed repeats.
+
+| Goal | Message |
+| --- | --- |
+| Take a break every 45 minutes | `/team tree every 45m Look outside` |
+| Set quiet hours in local time | `/team tree quiet 23:00-08:00` or `/team tree quiet off` |
+| Check in once when blocked or still unfinished after 20 minutes | `/team tree watch TEAM_ID 20m` |
+| Review a delivery when it arrives | `/team tree after TEAM_ID Review the checklist` |
+| Inspect or remove a rule | `/team tree list` then `/team tree remove RULE_ID` |
+
+With a supervisor model, try `/team plan --text Draft a notice and a supply list for an event`. Copy the unfinished team's ID from `/team list` into the watch and after rules above. Send `/team run TEAM_ID`. On-time delivery triggers just the review reminder. A blocked step produces a link to inspect that step. You still decide whether to retry work or grant approval.
+
+Save up to 12 rules. Use s, m, h or d for delays between 5 seconds and 365 days. Repeats need at least a minute. The host must be awake and running to deliver notices. On restart it rechecks the current state. Quiet hours defer new tree reminders only. QQ can limit proactive sends, so the desktop keeps a record.
+
 ### Continue from your phone (optional)
 
 #### QQ private chat

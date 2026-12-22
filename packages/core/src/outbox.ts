@@ -82,6 +82,11 @@ export class Outbox {
     return this.store.outbox().length;
   }
 
+  /** A state transition has already placed a message in the durable queue. */
+  wake(): void {
+    this.schedule(this.clock.now().getTime());
+  }
+
   /**
    * Drops the unsent messages `match` picks, so they never go out: they are no longer true.
    * One the channel is taking right now cannot be stopped. Returns how many were dropped.

@@ -18,7 +18,7 @@
     "noi:team-demo": "node scripts/noi-team-demo.ts",
     "noi:team-eval": "node scripts/noi-team-eval.ts",
     "noi:team-live": "node scripts/noi-team-live.ts",
-    "noi:eval": "vitest run packages/cli/test/brief-import.test.ts packages/core/test/work-team.test.ts packages/core/test/work-context.test.ts packages/core/test/work-recap.test.ts packages/core/test/goal-team.test.ts packages/herder/test/work-team.test.ts packages/cli/test/work-team.test.ts && node scripts/noi-context-demo.ts && node scripts/noi-replay.ts",
+    "noi:eval": "vitest run packages/cli/test/brief-import.test.ts packages/core/test/work-team.test.ts packages/core/test/work-context.test.ts packages/core/test/work-recap.test.ts packages/core/test/goal-team.test.ts packages/core/test/personal-tree.test.ts packages/herder/test/work-team.test.ts packages/cli/test/work-team.test.ts && node scripts/noi-context-demo.ts && node scripts/noi-replay.ts",
     "check": "node scripts/check-lines.ts && biome check . && tsc --noEmit -p scripts && pnpm -r --parallel typecheck",
     "test": "vitest run",
     "format": "biome format --write ."

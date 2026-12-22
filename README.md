@@ -23,6 +23,12 @@ Run `pnpm noi:context-demo` to see how a worker recovers a missing detail. Two c
 
 You can also give Noi your own request from the terminal. [First task, model setup and file delivery](docs/quickstart.md)
 
+### Try a reminder without a model
+
+Choose **跳过引导** (Skip setup) and open **对话** (Chat). Send `/team tree remind 30s Stand up` and then `/team tree why` to see why the assistant is waiting. Keep the app running to receive the reminder.
+
+For active work, use `/team tree watch TEAM_ID 20m`. The assistant points you to a blocked step or checks in if the team misses the deadline. Early delivery cancels the check. [Try the behavior tree, delivery reminders and quiet hours](docs/quickstart.md#behavior-tree)
+
 ## What you can ask
 
 | What you ask | What you can inspect |

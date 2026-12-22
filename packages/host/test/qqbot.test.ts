@@ -84,6 +84,32 @@ async function proof(host: Host): Promise<string> {
 }
 
 describe("E2E-NOI-QQBOT", () => {
+  it("shares the owner's local tree and sends a new notice outside the QQ reply", async () => {
+    const f = fixture();
+    const host = await f.create();
+    host.qqBot("dsh");
+    const code = await proof(host);
+    const bot = f.current();
+    await bot.say(code, "pair");
+    await vi.waitFor(() => expect(host.qqBot().phase).toBe("connected"));
+    await bot.say("/team tree remind 5s Private test", "other", "visitor");
+    await bot.say("/team tree remind 5s Check the list", "set");
+    await vi.waitFor(() => expect(bot.sent.at(-1)?.replyTo).toBe("set"));
+    await host.petSay("/team tree why");
+    expect(JSON.stringify(host.pet())).toContain("Check the list");
+    expect(JSON.stringify(host.pet())).not.toContain("Private test");
+    await vi.waitFor(
+      () => {
+        const notices = bot.sent.filter((s) => s.text.startsWith("提醒 · "));
+        expect(notices).toEqual([
+          { owner: "owner", text: "提醒 · Check the list", replyTo: undefined },
+        ]);
+      },
+      { timeout: 8500 },
+    );
+    expect(readFileSync(f.file, "utf8")).toBe(f.yaml);
+  }, 15000);
+
   it("shares commands with the desktop, pauses for DSH, restores the owner and unlinks independently", async () => {
     const t = fixture();
     const host = await t.create();

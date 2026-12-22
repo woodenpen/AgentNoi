@@ -12,6 +12,7 @@ import { affectedSteps, reviseWork } from "./work-revision.ts";
 import { recordOwnerDelivery, runWork, type WorkLaunch, type WorkRuntime } from "./work-team.ts";
 
 export interface PersonalTeamOptions {
+  tree?: (command: string) => string;
   model?: () => TeamModel | undefined;
   profiles?: string[];
   defaultProfile?: string;
@@ -157,7 +158,24 @@ export async function personalTeamCommand(
   )
     return researchTeamCommand(store, raw, locale, opts);
   try {
-    if (op === "help") return { ok: true, text: help };
+    if (op === "help")
+      return {
+        ok: true,
+        text:
+          help +
+          (en
+            ? " Use /team tree in chat for reminders and conditional follow-ups."
+            : " 在对话里用 /team tree 设置提醒和任务跟进。"),
+      };
+    if (op === "tree") {
+      if (!opts.tree)
+        throw new Error(
+          en
+            ? "Send /team tree in the desktop or owner chat."
+            : "请在桌面或已配对的私聊中使用 /team tree。",
+        );
+      return { ok: true, text: opts.tree(rest) };
+    }
     if (op === "recap") {
       if (!id || args) throw new Error("/team recap ID");
       return { ok: true, text: await recapWork(store, id, locale, opts.model, opts.signal) };

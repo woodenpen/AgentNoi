@@ -10,7 +10,8 @@ Applied ADRs: [0003](../adr/0003-herder-on-pi-agent-core.md), [0007](../adr/0007
 [0113](../adr/0113-subscription-briefs.md),
 [0114](../adr/0114-source-comparisons.md),
 [0115](../adr/0115-general-personal-task-teams.md), [0116](../adr/0116-team-revisions-and-goal-follow-ups.md),
-[0117](../adr/0117-owner-recaps-of-team-deliveries.md), [0120](../adr/0120-team-evidence-on-demand.md).
+[0117](../adr/0117-owner-recaps-of-team-deliveries.md), [0120](../adr/0120-team-evidence-on-demand.md),
+[0121](../adr/0121-local-behavior-tree.md).
 
 AgentHerd has three roles:
 
@@ -332,6 +333,21 @@ Messages for the owner (texts, reports, alarms, relay views) go through an outbo
 after 2 s, doubling up to 60 s; after 24 h it is dropped and audited (`send.dropped`). What a
 crash or stop left unsent goes out right after the next start. The board, approval cards and
 Herder questions are sent on their own paths.
+
+### Owner reminders
+
+In desktop and paired owner chat, `/team tree` shows opt-in reminder commands.
+`remind` and `every` take a duration and a note. `watch` takes an unfinished team and
+a delay. It reports the first observed block or overdue delivery once and retires
+silently on success. `after` takes an unfinished team and a note to send on delivery.
+Deleted teams retire silently. `list` shows IDs, `why` previews decisions, `remove` drops
+a rule. `pause`, `resume` and local `quiet HH:MM-HH:MM` or `quiet off` apply to this
+rule set alone. Durations range from 5 seconds to 365 days, repeats from 1 minute.
+Accept at most 12 rules and 120 characters per note.
+
+Restore the rules after restart. Recheck work after a pause and combine missed repeats.
+Commit the next rule set and any notice in one transaction (ADR 0121). Only a running
+owner host schedules checks. The tree needs no model and never starts work or approves it.
 
 ### Notices
 

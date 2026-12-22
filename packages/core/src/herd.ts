@@ -492,7 +492,10 @@ export class Herd {
     this.github?.start();
     this.mailbox?.start();
     // A one-off run beside a host leaves that host's tasks alone.
-    if (this.opts.closeStaleTasks !== false) this.waits.start();
+    if (this.opts.closeStaleTasks !== false) {
+      this.waits.start();
+      this.owner.tree.start();
+    }
     await this.endOldRelay(relay?.taskId);
     await this.askToResume();
     // The owner's messages the last run had not finished are taken up now (ADR 0062).
@@ -743,6 +746,7 @@ export class Herd {
 
   async stop(): Promise<void> {
     this.runner.stopDispatch();
+    this.owner.tree.stop();
     const mailboxStopped = this.mailbox?.stop();
     await this.owner.stopTeams();
     await this.herder?.stop();
