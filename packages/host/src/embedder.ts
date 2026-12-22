@@ -38,9 +38,12 @@ export class LocalEmbedder implements Embedder {
 
   async embed(texts: readonly string[]): Promise<Float32Array[] | undefined> {
     if (texts.length === 0) return [];
-    await this.load();
     const extract = this.extract;
-    if (extract === undefined) return undefined;
+    if (extract === undefined) {
+      // Keep first contact responsive while a local cache or a remote mirror is slow.
+      this.warm();
+      return undefined;
+    }
     const out = await extract([...texts], { pooling: "mean", normalize: true });
     return out.tolist().map((v) => Float32Array.from(v));
   }
@@ -49,9 +52,11 @@ export class LocalEmbedder implements Embedder {
     if (this.extract !== undefined) return Promise.resolve();
     if (this.loading !== undefined) return this.loading;
     if (this.failedAt !== 0 && Date.now() - this.failedAt < RETRY_LOAD_MS) return Promise.resolve();
-    this.loading = this.tryLoad().finally(() => {
-      this.loading = undefined;
-    });
+    this.loading = this.tryLoad()
+      .catch(() => this.fail("vector cache unavailable, using keyword search"))
+      .finally(() => {
+        this.loading = undefined;
+      });
     return this.loading;
   }
 

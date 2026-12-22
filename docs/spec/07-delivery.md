@@ -187,6 +187,13 @@ Preserve an independent result whose worker could have consulted it but never di
 [Runtime tests](../../packages/core/test/work-context.test.ts) and
 [gateway test](../../packages/core/test/e2e/mcp.e2e.test.ts) cover these cases.
 
+### E2E-NOI-LOCAL-RECALL — Start a conversation while the memory model loads
+
+Hold model loading open. Verify that the first search returns an existing keyword hit
+before releasing the loader. Then finish the load and check the next request can
+compute a vector. Only one loader should run. See the
+[host test](../../packages/host/test/embedder.test.ts).
+
 ### E2E-NOI-TREE — Recheck before interrupting the owner
 
 Set a deadline watch and a review reminder for one team. During overnight quiet hours
