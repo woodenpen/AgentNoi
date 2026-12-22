@@ -103,6 +103,42 @@ it("rejects an invalid graph before saving; accepts forward references, multiple
   for (const list of [[step("end", ["start"]), step("unrelated"), step("start")], [step("solo")]])
     expect(createWorkPlan(db, definition(...list)).steps).toHaveLength(list.length);
 });
+it("uses owner facts before there are upstream inputs and stops on a real gap", async () => {
+  const db = store();
+  const plan = (context: string) =>
+    createWorkPlan(db, {
+      goal: "The event needs 18 cups. Find the shortfall and draft a note.",
+      context,
+      steps: [step("count"), step("note", ["count"])],
+    });
+  const prompts: string[] = [];
+  const model: TeamModel = {
+    ref: "local",
+    complete: async (system, body) => {
+      const packet = JSON.parse(body) as WorkPacket;
+      prompts.push(system);
+      if (packet.step.key === "count") {
+        expect(packet.inputs).toEqual([]);
+        expect(packet.goal).toContain("18 cups");
+        if (!packet.context) return "NEEDS_INPUT How many cups are available?";
+        return "7 cups";
+      }
+      return `Buy ${packet.inputs[0]?.output}.`;
+    },
+  };
+  const run = await runWork(db, plan("11 available").id, { model }, {});
+  expect(prompts[0]).toContain("goal and context");
+  expect(prompts[0]).not.toContain("inputs[].output");
+  expect(prompts[1]).toContain("inputs[].output");
+  expect(run.steps[1]?.output).toBe("Buy 7 cups.");
+  const blocked = await runWork(db, plan("").id, { model }, {});
+  expect(blocked.steps[0]).toMatchObject({
+    state: "blocked",
+    problem: "How many cups are available?",
+  });
+  expect(blocked.steps[1]?.attempts).toBe(0);
+});
+
 it("prefers the longest ready chain, backfills a slot and passes only declared predecessor outputs", async () => {
   const db = store(),
     seen: WorkPacket[] = [];
