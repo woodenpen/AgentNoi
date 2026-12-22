@@ -146,16 +146,16 @@ describe("what is worth a notification (ADR 0079)", () => {
     watch.next(view());
     const list = watch.next(view([approval], [report("d", "done"), report("e", "stopped")]));
     const one = mergeNotices(list);
-    expect(one).toMatchObject({ title: "Agent-Noi · 3 件事，1 件等你", ring: true, tab: "cards" });
+    expect(one).toMatchObject({ title: "AgentNoi · 3 件事，1 件等你", ring: true, tab: "cards" });
     expect(one?.body.split("\n")).toHaveLength(3);
     expect(one?.options).toBeUndefined();
     expect(mergeNotices([])).toBeUndefined();
-    expect(mergeNotices(list.slice(1))?.title).toBe("Agent-Noi · 2 件事");
+    expect(mergeNotices(list.slice(1))?.title).toBe("AgentNoi · 2 件事");
   });
 });
 
 describe("the menu bar (ADR 0079)", () => {
-  it("says how Agent-Noi is doing", () => {
+  it("says how AgentNoi is doing", () => {
     const now = at("23:00");
     const pet = {
       on: true,
@@ -174,13 +174,13 @@ describe("the menu bar (ADR 0079)", () => {
     });
     expect(m).toEqual({
       title: "1",
-      tooltip: "Agent-Noi · 2 个任务在跑 · 1 件等你处理 · 免打扰时段 22:00-08:00",
+      tooltip: "AgentNoi · 2 个任务在跑 · 1 件等你处理 · 免打扰时段 22:00-08:00",
       status: "2 个任务在跑",
       waiting: 1,
       running: 2,
       quiet: "免打扰时段 22:00-08:00",
     });
-    expect(menuBarModel({ connected: false, tasks: [], now }).status).toBe("Agent-Noi 服务未连接");
+    expect(menuBarModel({ connected: false, tasks: [], now }).status).toBe("AgentNoi 服务未连接");
     expect(
       menuBarModel({ connected: true, tasks: [], view: { ...view(), connected: false }, now })
         .status,

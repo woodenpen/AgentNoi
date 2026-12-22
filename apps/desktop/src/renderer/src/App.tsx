@@ -88,7 +88,7 @@ function Sidebar() {
       <div className="app-drag flex items-center gap-1.5 px-2.5 pt-1 pb-5">
         <Logo size={28} />
         <span className="whitespace-nowrap font-semibold text-ink text-md tracking-tight">
-          Agent-Noi
+          AgentNoi
         </span>
       </div>
       <nav className="flex flex-col gap-px px-2">

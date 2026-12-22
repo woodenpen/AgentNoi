@@ -178,7 +178,7 @@ export function WestockRow() {
       {cliReady && westock.path !== undefined && (
         <div className="flex items-center gap-2 text-ink-muted text-xs">
           <span>
-            官方 CLI ({westock.managed ? "Agent-Noi 托管" : "系统 PATH"}): v
+            官方 CLI ({westock.managed ? "AgentNoi 托管" : "系统 PATH"}): v
             {westock.version ?? "0.0.2"}
           </span>
           <span className="truncate font-mono" title={westock.path}>

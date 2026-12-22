@@ -1,6 +1,6 @@
 # 0116. Follow an owner's goal and revise only affected work
 
-Status: Accepted in Agent-Noi
+Status: Accepted in AgentNoi
 
 An unfinished task can outlive a conversation. A source the owner already follows may change a requirement after one worker has finished. The assistant needs to decide whether to interrupt, show why a change matters and preserve useful work if the owner agrees.
 

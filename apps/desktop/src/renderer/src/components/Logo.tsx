@@ -15,7 +15,7 @@ export function Logo({ size = 24 }: { size?: number }) {
       height={size}
       viewBox="0 0 54 54"
       role="img"
-      aria-label="Agent-Noi"
+      aria-label="AgentNoi"
       className="shrink-0"
     >
       <rect width="54" height="54" rx="13.5" fill="var(--ah-invert)" />

@@ -2,7 +2,7 @@
 
 Applied ADRs: [0005](../adr/0005-channel-abstraction-feishu-first.md), [0019](../adr/0019-relay-verbatim-board-and-reports.md), [0118](../adr/0118-desktop-owner-channel.md), [0119](../adr/0119-qqbot-owner-chat.md).
 
-Agent-Noi starts the supervisor on the local host. The main window and floating pet share its owner conversation. Feishu (including Lark) and QQ private chat are optional. Only the verified remote owner can submit remote input. Desktop input retains local provenance. Pairing, unlinking and reconnecting a bot leave the supervisor and its work running. Local-only deliveries stay on the desktop when a bot is paired later. [Desktop owner channel](../adr/0118-desktop-owner-channel.md)
+AgentNoi starts the supervisor on the local host. The main window and floating pet share its owner conversation. Feishu (including Lark) and QQ private chat are optional. Only the verified remote owner can submit remote input. Desktop input retains local provenance. Pairing, unlinking and reconnecting a bot leave the supervisor and its work running. Local-only deliveries stay on the desktop when a bot is paired later. [Desktop owner channel](../adr/0118-desktop-owner-channel.md)
 
 ## 1. Channel interface
 

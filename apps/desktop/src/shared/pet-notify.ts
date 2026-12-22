@@ -161,8 +161,8 @@ export function mergeNotices(list: readonly Notice[]): Notice | undefined {
     kind: waiting > 0 ? "waiting" : "result",
     title:
       waiting > 0
-        ? `Agent-Noi · ${list.length} 件事，${waiting} 件等你`
-        : `Agent-Noi · ${list.length} 件事`,
+        ? `AgentNoi · ${list.length} 件事，${waiting} 件等你`
+        : `AgentNoi · ${list.length} 件事`,
     body: list.map((n) => n.title).join("\n"),
     ring: list.some((n) => n.ring),
     tab: waiting > 0 ? "cards" : "chat",
@@ -197,11 +197,11 @@ export function menuBarModel(input: {
   const running = runningTasks(input.tasks).length;
   const quiet = quietLine(input.status?.pet, input.now);
   let status: string;
-  if (!input.connected) status = "Agent-Noi 服务未连接";
+  if (!input.connected) status = "AgentNoi 服务未连接";
   else if (input.view?.connected === false) status = "本机助手尚未就绪";
   else status = running > 0 ? `${running} 个任务在跑` : "没有任务在跑";
   const tooltip = [
-    "Agent-Noi",
+    "AgentNoi",
     status,
     ...(waiting > 0 ? [`${waiting} 件等你处理`] : []),
     ...(quiet === undefined ? [] : [quiet]),

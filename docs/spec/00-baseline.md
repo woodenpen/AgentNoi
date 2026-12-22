@@ -1,7 +1,7 @@
 # 00. Baseline
 
 - Baseline version: 0.2.1
-- Status: Agent-Noi owner channel amendment to the frozen 0.2.0 baseline.
+- Status: AgentNoi owner channel amendment to the frozen 0.2.0 baseline.
 - Date: 2026-12-12
 
 ## What the baseline is
@@ -51,6 +51,6 @@ These defaults hold until an ADR changes them.
 
 | Version | Date | Change |
 | --- | --- | --- |
-| 0.2.1 | 2026-12-12 | Agent-Noi desktop owner and optional, independently verified Feishu and QQ inputs (ADR 0118, 0119) |
+| 0.2.1 | 2026-12-12 | AgentNoi desktop owner and optional, independently verified Feishu and QQ inputs (ADR 0118, 0119) |
 | 0.2.0 | 2026-11-04 | One Herder as secretary on a light model, separate approval pipeline with Reviewer, relay, verbatim rule, board and reports (ADR 0018, 0019) |
 | 0.1.0 | 2026-11-04 | Frozen. Maintainer decisions on platform, decision surface, ACP-only runtime, rule export, resident Herder, model, rule scope, signing |

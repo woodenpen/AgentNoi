@@ -461,7 +461,7 @@ function ConsentDialog({ preview: p, onClose }: { preview: PluginPreview; onClos
           </Part>
         )}
         {(p.ignored.length > 0 || p.problems.length > 0) && (
-          <Part title="Agent-Noi 用不上的部分" empty="">
+          <Part title="AgentNoi 用不上的部分" empty="">
             {[...p.ignored, ...p.problems].map((t) => (
               <div key={t} className="text-ink-2 text-sm">
                 · {t}

@@ -1,8 +1,8 @@
-# Run your first task with Agent-Noi
+# Run your first task with AgentNoi
 
 [简体中文](quickstart.zh-CN.md) · [Installation and offline demo](../README.md#quick-start)
 
-After the installation on the home page, open a terminal in `Agent-Noi`. Try your own prompt with a local model. For ongoing conversations, personal memory and notifications, open the desktop app.
+After the installation on the home page, open a terminal in `AgentNoi`. Try your own prompt with a local model. For ongoing conversations, personal memory and notifications, open the desktop app.
 
 ## Try a prompt with a local model
 
@@ -46,9 +46,9 @@ On Windows or macOS, start the app from the repository terminal. The first launc
 pnpm noi:desktop
 ```
 
-1. On the Agent-Noi welcome screen, click **开始**, enter your preferred name and choose a desktop figure.
+1. On the AgentNoi welcome screen, click **开始**, enter your preferred name and choose a desktop figure.
 2. Add a model service. For the local server above, choose **自定义服务** (Custom service), enter the Base URL and model ID, and leave the key empty if the server accepts anonymous local requests. Save, select the model for the supervisor, and wait for its test.
-3. Click **进入 Agent-Noi** and open **对话** (Chat) in the sidebar. The desktop figure opens the same conversation. Tell Noi “Use a numbered list when you recap work for me.” Then send this task in chat.
+3. Click **进入 AgentNoi** and open **对话** (Chat) in the sidebar. The desktop figure opens the same conversation. Tell Noi “Use a numbered list when you recap work for me.” Then send this task in chat.
 
 ```text
 /team do --text Our release adds CSV export and fixes text contrast in dark mode. Draft a customer update and a separate acceptance checklist for QA.
@@ -60,17 +60,17 @@ Check that both deliverables cover the two supplied changes. Find the task ID wi
 
 #### QQ private chat
 
-1. Open **设置 → QQ 机器人 · 可选**. For a separate bot, click **扫码绑定** and scan with mobile QQ. To use an existing DeepSeek Harness (DSH) Desktop bot, first pause its QQ plugin or quit DSH. Click **复用 DSH → 已暂停，开始配对**. Agent-Noi reads the local DSH credentials on demand. Use separate bots to keep both assistants online at once.
+1. Open **设置 → QQ 机器人 · 可选**. For a separate bot, click **扫码绑定** and scan with mobile QQ. To use an existing DeepSeek Harness (DSH) Desktop bot, first pause its QQ plugin or quit DSH. Click **复用 DSH → 已暂停，开始配对**. AgentNoi reads the local DSH credentials on demand. Use separate bots to keep both assistants online at once.
 2. Within five minutes, **privately message the bot** the complete code shown on the desktop, including `NOI` and the space. Only that QQ account can use the assistant. The bot accepts text in private chats and ignores groups, images and voice messages.
 3. Send `/team list` for team tasks or `status` for the worker board. Choose a supervisor model to chat in natural language. For a question or approval, reply with `选`, the code on the latest card and the option number, separated by spaces.
 
-While connected, QQ receives new replies, reports and ordinary decisions. Proactive messages are subject to QQ quotas. The desktop keeps the results. To switch back to DSH, click **暂停接收** before enabling the DSH plugin. The pause survives a restart. **解除绑定** removes Agent-Noi's pairing. DSH manages its own credentials.
+While connected, QQ receives new replies, reports and ordinary decisions. Proactive messages are subject to QQ quotas. The desktop keeps the results. To switch back to DSH, click **暂停接收** before enabling the DSH plugin. The pause survives a restart. **解除绑定** removes AgentNoi's pairing. DSH manages its own credentials.
 
 #### Feishu or Lark
 
 Under **设置 → 飞书 · 可选**, choose **扫码绑定** and scan with Feishu or Lark. New messages, task results and actionable cards then reach the phone. WeCom and DingTalk writes that require confirmation in Feishu still use that channel.
 
-The supervisor, workers and memory store live on the machine running Agent-Noi. Closing the Windows window to the tray or closing the macOS main window can leave the host running. A sleeping or powered-off machine, or a stopped host process, cannot process new messages. For all-day access, run the host on an always-on machine with access to the model and working directories, and pair the bot there.
+The supervisor, workers and memory store live on the machine running AgentNoi. Closing the Windows window to the tray or closing the macOS main window can leave the host running. A sleeping or powered-off machine, or a stopped host process, cannot process new messages. For all-day access, run the host on an always-on machine with access to the model and working directories, and pair the bot there.
 
 ### Ask a worker to deliver a file
 

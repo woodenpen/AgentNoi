@@ -51,7 +51,7 @@ export async function ensureHost(home: string, sock: string): Promise<void> {
     const env = { ...process.env };
     delete env.AGENTHERD_DWS;
     const p = utilityProcess.fork(hostEntry(), [], {
-      serviceName: "Agent-Noi host",
+      serviceName: "AgentNoi host",
       stdio: "pipe",
       env: {
         ...env,

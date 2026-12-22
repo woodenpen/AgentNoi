@@ -1,6 +1,6 @@
 # 0115. Coordinate general owner tasks through the existing workers
 
-Status: Accepted in Agent-Noi
+Status: Accepted in AgentNoi
 
 An owner can ask for a timetable, a piece of writing, a local file change or a comparison. A fixed set of readers, an editor and a reviewer consumes subscription letters and fits only the last case. A general coordinator needs to express different work, different prerequisites and several independent outputs.
 
