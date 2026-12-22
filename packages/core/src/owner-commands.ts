@@ -58,6 +58,8 @@ export class OwnerCommands {
       profiles: profiles.map((p) => p.id),
       ...(preferred ? { defaultProfile: preferred.id } : {}),
       agent: workAgent(ctx, this.tasks),
+      canReadEvidence: (id) =>
+        !!ctx.opts.mcpServer && profiles.find((p) => p.id === id)?.mcp !== false,
       signal: controller.signal,
       started: (id) => say(ctx, `${locale === "en" ? "Team" : "任务团队"} · /team show ${id}`),
     }).then((r) => say(ctx, r.text));

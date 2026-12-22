@@ -7,7 +7,9 @@ export function affectedSteps(run: WorkRun, start: string): Set<string> {
   if (!run.steps.some((s) => s.key === start)) throw new Error("Unknown step.");
   const affected = new Set([start]);
   for (const current of affected) {
-    for (const step of run.steps) if (step.needs.includes(current)) affected.add(step.key);
+    for (const step of run.steps)
+      if (step.needs.includes(current) || step.reads?.some((r) => r.key === current))
+        affected.add(step.key);
   }
   return affected;
 }
@@ -54,6 +56,7 @@ export function reviseWork(
       const checkExternal = s.mode !== "text" && s.attempts > 0;
       s.state = checkExternal ? "blocked" : "pending";
       delete s.output;
+      delete s.handoff;
       delete s.receipts;
       delete s.completedByOwner;
       if (checkExternal) {

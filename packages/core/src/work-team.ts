@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Store } from "./store.ts";
 import type { TeamModel } from "./team-model.ts";
+import {
+  acceptDelivery,
+  type EvidenceReader,
+  evidenceReader,
+  prerequisites,
+} from "./work-context.ts";
 import { observeFiles } from "./work-files.ts";
 import {
   runTextWork,
@@ -14,12 +20,14 @@ import {
 export interface WorkRuntime {
   model?: TeamModel;
   profiles?: string[];
+  canReadEvidence?: (profile: string) => boolean;
   agent?: (
     profile: string,
     dir: string | undefined,
     packet: WorkPacket,
     signal: AbortSignal,
     onChild: (id: string) => void,
+    read: EvidenceReader,
   ) => Promise<string>;
 }
 export interface WorkLaunch {
@@ -51,11 +59,12 @@ export function recordOwnerDelivery(
     const step = r.steps.find((s) => s.key === key);
     if (!step || (step.state !== "blocked" && step.state !== "running"))
       throw new Error("Only a blocked or interrupted step can be reconciled.");
+    if (!prerequisites(step).every((k) => r.steps.some((s) => s.key === k && s.state === "done")))
+      throw new Error("Finish the prerequisites before confirming this step.");
     if (step.files?.length && r.settings?.dir)
       step.receipts = observeFiles(r.settings.dir, step.files);
-    step.state = "done";
+    acceptDelivery(step, r.revision ?? 0, text, true);
     step.completedByOwner = true;
-    step.output = text;
     delete step.problem;
     db.save(r, token, Date.now(), leaseMs);
     return r;
@@ -69,7 +78,7 @@ function dispatchOrder(steps: WorkItem[]): WorkItem[] {
   function rank(key: string): number {
     const cached = ranks.get(key);
     if (cached !== undefined) return cached;
-    const next = steps.filter((s) => s.needs.includes(key));
+    const next = steps.filter((s) => prerequisites(s).includes(key));
     const value = 1 + Math.max(0, ...next.map((s) => rank(s.key)));
     ranks.set(key, value);
     return value;
@@ -183,18 +192,24 @@ export async function runWork(
         if (live.size >= width) break;
         if (
           s.state !== "pending" ||
-          !s.needs.every((k) => done.has(k)) ||
+          !prerequisites(s).every((k) => done.has(k)) ||
           (s.mode === "project" && projectBusy)
         )
           continue;
-        const packet = workPacket(r, s);
+        const worker = workerFor(s);
+        const packet = workPacket(
+          r,
+          s,
+          s.mode === "text" || !worker || rt.canReadEvidence?.(worker) !== false,
+        );
         s.state = "running";
         s.attempts++;
         delete s.child;
+        delete s.reads;
         save();
         const work = async () => {
-          if (s.mode === "text" && rt.model) return runTextWork(rt.model, packet, signal);
-          const worker = workerFor(s);
+          const read = evidenceReader(r, s, packet, signal, save);
+          if (s.mode === "text" && rt.model) return runTextWork(rt.model, packet, signal, read);
           if (!rt.agent || !worker) throw new Error("No worker available.");
           const output = await rt.agent(
             worker,
@@ -206,6 +221,7 @@ export async function runWork(
               s.child = child;
               save();
             },
+            read,
           );
           signal.throwIfAborted();
           if (s.mode === "project" && dir && s.files?.length)
@@ -225,19 +241,14 @@ export async function runWork(
       const settled = await Promise.race(live.values());
       live.delete(settled.step.key);
       const output = store.memory.redact(settled.output ?? "").trim();
-      if (!settled.error && output && output.length <= 12000 && !signal.aborted) {
-        settled.step.state = "done";
-        settled.step.output = output;
+      try {
+        if (settled.error || signal.aborted) throw new Error(settled.error || "Interrupted.");
+        acceptDelivery(settled.step, r.revision ?? 0, output);
         delete settled.step.problem;
-      } else {
+      } catch (error) {
         settled.step.state = "blocked";
         settled.step.problem = store.memory
-          .redact(
-            settled.error ||
-              (signal.aborted
-                ? "Interrupted."
-                : "Empty or oversized delivery (limit 12,000 characters)."),
-          )
+          .redact(error instanceof Error ? error.message : "Invalid delivery.")
           .slice(0, 900);
       }
       save();

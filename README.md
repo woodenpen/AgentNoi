@@ -19,6 +19,8 @@ Choose a supervisor model and open **对话** (Chat). For a local model, select 
 
 Run `pnpm noi:demo` for an offline example with a preset plan and text replies. Look for the Tuesday invitation, then `Total: 70` from a Markdown report that a worker wrote in a temporary folder. To see a change of plan, run `pnpm noi:follow-demo`. The organizer moves a review to Wednesday. When the owner confirms and resumes, the schedule runs again and the exhibit label is reused.
 
+Run `pnpm noi:context-demo` to see how a worker recovers a missing detail. Two calendar entries show the same time. One meeting is online and the other is in person. The invitation worker can consult the original notice. A third entry already has the format. This offline demo uses scripted workers. [Try a local model and inspect the reads](docs/personal-task-teams.md#recover-a-missing-detail).
+
 You can also give Noi your own request from the terminal. [First task, model setup and file delivery](docs/quickstart.md)
 
 ## What you can ask
@@ -44,7 +46,9 @@ Ask a question, hand one task to a worker, or give the assistant a goal with sev
 /team do --text Our release adds CSV export and fixes text contrast in dark mode. Draft a customer update and a separate acceptance checklist for QA.
 ```
 
-The planner names each deliverable and its dependencies. Among ready steps, the scheduler starts the longest remaining chain first, with up to four steps in flight. Each worker sees the shared goal and the results its step depends on. A tool step can use an installed ACP worker in a chosen folder. When you declare a file, Noi checks its path and size on disk. Step results are saved in SQLite so you can inspect them later, resume a run, or revise one branch. [Task commands and file example](docs/personal-task-teams.md)
+The planner names each deliverable and its dependencies. Among ready steps, the scheduler starts the longest remaining chain first, with up to four steps in flight. An installed ACP worker can use tools in a chosen folder. When you declare a file, Noi checks its path and size on disk. [Task commands and file example](docs/personal-task-teams.md)
+
+Noi keeps the handoff summary and original delivery separately. A worker can look up a passage from an earlier step. Open `/team show ID STEP` to see which version and passage it read. After a change, Noi marks affected results for review or a fresh attempt, including consumers that consulted an optional branch. You can resume the team with independent work intact.
 
 [Capabilities and their implementation](docs/personal-agent-capabilities.md) · [Subscriptions](docs/subscriptions.md) · [Documentation](docs/README.md)
 

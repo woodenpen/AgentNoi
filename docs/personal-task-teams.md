@@ -48,9 +48,9 @@ Save this example as `plan.json` and run `node packages/cli/bin/agentherd.ts tea
 
 Step keys are unique lowercase identifiers. A graph contains 1–12 steps. Forward references are allowed in imported graphs. Duplicate keys, missing dependencies and cycles are rejected before saving. The CLI planner identifies the required access separately from producing the task graph. The owner can state a text or file requirement explicitly. If the model's first graph has invalid references, a second attempt can give ordered phases. Parallel work is allowed inside a phase and the next phase waits for its predecessor. [Plan representation and validation](../packages/core/src/work-plan.ts)
 
-| Step mode | Work it can perform | What reaches the next step |
+| Step mode | Work it can perform | What the coordinator saves |
 | --- | --- | --- |
-| `text` | An isolated, tool-free call to the configured Herder model | Concrete text or a blocked reason |
+| `text` | The configured Herder model can ask for earlier delivery excerpts and draft a result | Concrete text or a blocked reason |
 | `agent` | An installed ACP worker in its own scratch workspace, subject to existing permissions | The original task reply, native report details if present, and a linked child task ID in the team record |
 | `project` | An ACP worker in the owner-selected project, including workspace synchronization | The reply plus checked receipts for declared file outputs. For example add `"files": ["agenda.md"]` to a project step. Paths are relative to the project. |
 
@@ -58,9 +58,21 @@ Step keys are unique lowercase identifiers. A graph contains 1–12 steps. Forwa
 
 The graph can have several terminal outputs. The coordinator favors the ready step with the longest remaining dependency chain, assuming equal step lengths. Ties keep declaration order. As soon as a slot opens another ready step can start. Independent scratch or text workers can overlap. Within one run, only one project step at a time accesses the selected folder. A slow sibling delays only the steps that depend on it. This priority is a heuristic. Model latency, I/O and owner approvals can vary. [Scheduler](../packages/core/src/work-team.ts)
 
-A worker sees the owner goal, shared background, its acceptance target and direct predecessor outputs. It is not given every worker's conversation. The host retains the native ACP transcript separately. Task progress, completed outputs, child IDs and observed filenames survive restarts in SQLite. These records are task memory. The owner's preferences and long-term memory remain available through the Herder. They are not copied wholesale into every child. [Storage](../packages/core/src/run-store.ts) · [ACP handoff](../packages/core/src/work-acp.ts)
+A worker sees the owner goal, shared background, its acceptance target and a compact handoff from each direct predecessor. Task progress, original redacted deliveries, handoffs, lookup records, child IDs and file receipts survive restarts. The host keeps native ACP transcripts and personal memory separate. [Storage](../packages/core/src/run-store.ts) · [ACP handoff](../packages/core/src/work-acp.ts)
 
 A renewable lease allows one coordinator to write each run. Text work can be retried on resume. A tool call interrupted between doing work and saving its result may already have changed the environment. That step waits for an explicit retry or a verified owner result. Project receipts resolve real paths under the selected root and record regular-file size. They prove the file was present on inspection. They do not prove who wrote an existing file or that its contents meet the owner's standard. Add a separate task-specific check for those properties. The expense demo actually reads the generated report and checks its computed total.
+
+## Recover a missing detail
+
+Run `pnpm noi:context-demo`. Two schedule entries say “Friday 15:00”. The invitations must differ because one original notice says “online only” and the other says “in person only”. The invitation worker can open the earlier notice even though the scheduler left out the format. In the third trial the schedule already includes the format. The demo checks the day, time and meeting mode, an exact match for the organizer's format phrase, and the expected number of reads. It scores these separately and requires all three checks for a pass.
+
+The default demo uses scripted responses with the real coordinator and an in-memory store. To let a local model handle the invitation, run `pnpm noi:context-demo http://127.0.0.1:8080/v1 MODEL_ALIAS` against a compatible local endpoint. The earlier deliveries stay fixed. The model can miss a gap or read unnecessarily. The command reports each case and returns a nonzero status on a failed check.
+
+Use `/team show ID STEP` to inspect the original result, handoff, open questions and the latest attempt's source references and character ranges. The source version in a read matches the producing step's delivery reference. An earlier version may no longer be available after revision.
+
+In a plan, `"needs":["schedule"]` passes along the schedule state and makes its ancestors available for lookup. Add `"contextFrom":["venue"]` if the worker may also need a separate venue check. Both steps must finish first. Only the named extra delivery is available from that branch. Revising the venue check affects workers that looked it up, including unsuccessful searches, and their downstream consumers.
+
+Each attempt allows four reads with up to 3,200 UTF-16 code units per read. A text worker can spend an extra model call deciding whether more context is needed. An ACP worker can call `herd_evidence` during its first turn. Workers without the gateway receive complete direct deliveries. Lookup covers saved worker replies and file receipts. Reading the contents of a project file still requires normal workspace access. [Design](adr/0120-team-evidence-on-demand.md)
 
 ## Change an ongoing goal
 

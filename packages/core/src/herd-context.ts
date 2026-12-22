@@ -41,6 +41,7 @@ import type { CoreTexts } from "./texts.ts";
 import type { ToolCatalog } from "./tool-catalog.ts";
 import type { WaitWatch } from "./waiting.ts";
 import type { Watchdog } from "./watchdog.ts";
+import type { EvidenceReader } from "./work-context.ts";
 import type { TaskWorkspace, Workspaces } from "./workspace.ts";
 
 export interface HerdOptions {
@@ -197,6 +198,8 @@ export interface AgentModels {
 /** Per-task state that only the Herd and its listeners use. */
 export interface Following {
   task: Task;
+  /** Only for the initial turn of an assigned team step. Never serialized or restored. */
+  workEvidence?: EvidenceReader;
   profile: AgentProfile;
   /** Where the agent runs: the task's copy, its folder, or its scratch folder. */
   cwd: string;
@@ -362,6 +365,7 @@ export interface TaskOps {
     images?: OwnerImage[],
     allowed?: readonly OutboundStep[],
     from?: PromptFrom,
+    workEvidence?: EvidenceReader,
   ): Promise<{ taskId: string; turn: Promise<RunResult> }>;
   promptTask(
     taskId: string,

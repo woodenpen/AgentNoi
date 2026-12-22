@@ -10,7 +10,7 @@ Applied ADRs: [0003](../adr/0003-herder-on-pi-agent-core.md), [0007](../adr/0007
 [0113](../adr/0113-subscription-briefs.md),
 [0114](../adr/0114-source-comparisons.md),
 [0115](../adr/0115-general-personal-task-teams.md), [0116](../adr/0116-team-revisions-and-goal-follow-ups.md),
-[0117](../adr/0117-owner-recaps-of-team-deliveries.md).
+[0117](../adr/0117-owner-recaps-of-team-deliveries.md), [0120](../adr/0120-team-evidence-on-demand.md).
 
 AgentHerd has three roles:
 
@@ -772,6 +772,18 @@ model. Scratch and project nodes start real ACP tasks through the normal task ru
 The coordinator dispatches ready nodes by downstream path length and saves each
 result. A declared output file must exist inside the selected project before the
 dependent steps receive its receipt. See [ADR 0115](../adr/0115-general-personal-task-teams.md).
+
+A team keeps the complete redacted delivery alongside its handoff state. The state contains
+verified excerpts or a bounded preview. A worker gets direct input states and references for
+earlier deliveries reachable through `needs`. An imported plan or `team_plan` can name
+additional sources in `contextFrom`. These are ordering constraints. Their bodies are
+available only on request, and their own extra sources stay private to them.
+
+Text steps select a source by key when a fact is missing. Workers with a gateway use
+`herd_evidence` in their initial turn. Other workers keep full direct inputs. A read records
+the source version and range. Revisions invalidate the changed step, its declared consumers
+and workers which consulted it, transitively. `/team show ID STEP` shows the latest
+attempt's lookups. See [ADR 0120](../adr/0120-team-evidence-on-demand.md).
 
 ### Goal follow-ups and changes to a team
 
