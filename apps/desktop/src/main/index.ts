@@ -27,17 +27,16 @@ import { PetWindow } from "./pet-window.ts";
 import { Shortcuts } from "./shortcuts.ts";
 
 // Preserve an existing renderer profile (theme, first-run choice and pet position) on upgrade.
-const previousUserData = join(app.getPath("appData"), "AgentHerd");
-app.setName("Agent-Noi");
-if (
-  !app.commandLine.hasSwitch("user-data-dir") &&
-  !existsSync(app.getPath("userData")) &&
-  existsSync(previousUserData)
-) {
-  app.setPath("userData", previousUserData);
+app.setName("AgentNoi");
+if (!app.commandLine.hasSwitch("user-data-dir") && !existsSync(app.getPath("userData"))) {
+  // Check the earlier hyphenated profile before the original desktop profile.
+  const previous = [["Agent", "Noi"].join("-"), "AgentHerd"]
+    .map((name) => join(app.getPath("appData"), name))
+    .find((path) => existsSync(path));
+  if (previous) app.setPath("userData", previous);
 }
 app.setAppUserModelId("io.github.woodenpen.agentnoi");
-app.setAboutPanelOptions({ applicationName: "Agent-Noi", copyright: "MIT License" });
+app.setAboutPanelOptions({ applicationName: "AgentNoi", copyright: "MIT License" });
 
 const APP_ICON = join(import.meta.dirname, "../../resources/icon.png");
 /** Black on clear, so macOS tints it for a light or dark menu bar (ADR 0079). */
@@ -345,7 +344,7 @@ function createWindow(): void {
     height: 720,
     minWidth: 860,
     minHeight: 560,
-    title: "Agent-Noi",
+    title: "AgentNoi",
     icon: APP_ICON,
     show: process.env.AGENTHERD_CAPTURE === undefined,
     // The sidebar is translucent on macOS; the renderer keeps the page card opaque.

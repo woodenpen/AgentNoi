@@ -134,7 +134,7 @@ export function FeishuSetup({ autoStart = false }: { autoStart?: boolean }) {
         }
       >
         <div className="text-ink-muted">
-          {channel?.appId !== undefined ? `应用 ${channel.appId}` : "Agent-Noi 会在飞书里找你"}
+          {channel?.appId !== undefined ? `应用 ${channel.appId}` : "AgentNoi 会在飞书里找你"}
         </div>
         <Button variant="ghost" onClick={start} disabled={busy}>
           <RotateCcw size={13} /> 重新绑定
@@ -174,7 +174,7 @@ export function FeishuSetup({ autoStart = false }: { autoStart?: boolean }) {
         }
       >
         <div className="max-w-sm text-ink-muted leading-5">
-          Agent-Noi 会自动创建一个机器人。之后任务进度和需要你批准的请求都会发到飞书。
+          AgentNoi 会自动创建一个机器人。之后任务进度和需要你批准的请求都会发到飞书。
         </div>
         <Button variant="primary" onClick={start} disabled={busy}>
           {busy && <Loader2 size={13} className="animate-spin" />}开始绑定

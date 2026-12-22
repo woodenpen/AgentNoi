@@ -1,10 +1,10 @@
-# What Agent-Noi can do
+# What AgentNoi can do
 
 The assistant keeps three kinds of state for different purposes. An editable profile tells it how to work with the owner. A saved team records what happened to one goal. A watch records which incoming messages may change that goal. For example, “use numbered lists” belongs to the person, a completed exhibit label belongs to the team, and an organizer’s new review date belongs to one notice.
 
 ## Capability inventory
 
-“Existing” refers to the runtime at the [starting revision](https://github.com/woodenpen/Agent-Noi/tree/2ba3ddb69380b623eeaebf5a7c7aa2c5c8fd305c). “Added” identifies work in this repository since that revision.
+“Existing” refers to the runtime at the [starting revision](https://github.com/woodenpen/AgentNoi/tree/2ba3ddb69380b623eeaebf5a7c7aa2c5c8fd305c). “Added” identifies work in this repository since that revision.
 
 | User action | What happens | Origin and implementation |
 | --- | --- | --- |

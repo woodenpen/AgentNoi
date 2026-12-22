@@ -1,16 +1,16 @@
-# Agent-Noi
+# AgentNoi
 
 [English](README.md) · [快速开始](#快速开始) · [提交第一个任务](docs/quickstart.zh-CN.md)
 
-Agent-Noi 是运行在你电脑上的个人助手。你可以在桌面、QQ 机器人私聊或飞书里交代任务、接收结果。它能记住你的工作习惯，把一个目标分给多个子代理，还能在你关注的消息影响原计划时，带着依据回来找你。
+AgentNoi 是运行在你电脑上的个人助手。你可以在桌面、QQ 机器人私聊或飞书里交代任务、接收结果。它能记住你的工作习惯，把一个目标分给多个子代理，还能在你关注的消息影响原计划时，带着依据回来找你。
 
 ## 快速开始
 
 准备好 Git 和 Node.js 22.18 或更高版本。如果还没有 pnpm，运行 `npm install --global pnpm@11.18.0` 装好项目指定的版本。以下命令也适用于 Windows PowerShell。
 
 ```sh
-git clone https://github.com/woodenpen/Agent-Noi.git
-cd Agent-Noi
+git clone https://github.com/woodenpen/AgentNoi.git
+cd AgentNoi
 pnpm install --frozen-lockfile
 pnpm noi:desktop
 ```

@@ -169,7 +169,7 @@ function NowBar({ now }: { now: HerderContextNow }) {
         <div
           className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-danger"
           style={{ left: `${(now.foldAt / now.window) * 100}%` }}
-          title="到这里 Agent-Noi 会自动折叠最早的对话"
+          title="到这里 AgentNoi 会自动折叠最早的对话"
         />
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
@@ -402,7 +402,7 @@ function SelectedDetail({
       <Kv k="条数" v={`${raw.messages} 条，${rounds.length} 轮`} />
       <Kv k="大小" v={`≈${formatTokens(raw.tokens)}`} />
       <p className="text-ink-dim text-xs">
-        最新的几条永远不折；主管觉得哪段做完了会自己折，到 90% 时 Agent-Noi 自动折最早的。
+        最新的几条永远不折；主管觉得哪段做完了会自己折，到 90% 时 AgentNoi 自动折最早的。
       </p>
     </div>
   );

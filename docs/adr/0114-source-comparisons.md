@@ -1,6 +1,6 @@
 # 0114. Compare selected sources with verifiable excerpts
 
-Status: Accepted in Agent-Noi
+Status: Accepted in AgentNoi
 
 ## Context
 

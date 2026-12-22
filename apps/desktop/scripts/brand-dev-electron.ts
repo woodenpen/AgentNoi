@@ -1,13 +1,13 @@
 // Ensures Electron's binary is downloaded (Electron 44 has no postinstall script, and
-// electron-vite expects path.txt before starting). On macOS, renames the dev bundle to Agent-Noi
-// so the menu bar, Dock and Cmd-Tab show "Agent-Noi" instead of "Electron". Safe to run repeatedly.
+// electron-vite expects path.txt before starting). On macOS, renames the dev bundle to AgentNoi
+// so the menu bar, Dock and Cmd-Tab show "AgentNoi" instead of "Electron". Safe to run repeatedly.
 
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
-const NAME = "Agent-Noi";
+const NAME = "AgentNoi";
 const require = createRequire(import.meta.url);
 
 require("electron");

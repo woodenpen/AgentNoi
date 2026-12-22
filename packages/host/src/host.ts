@@ -912,7 +912,7 @@ export class Host implements HostApi {
 
   setSocialWatch(platform: SocialPlatform, kind: SocialKind, on: boolean): SocialView[] {
     if (this.herd?.mailbox === undefined) {
-      throw new Error("Agent-Noi host is not running");
+      throw new Error("AgentNoi host is not running");
     }
     if (kind !== "mentions") throw new Error("only comments and @ are told");
     this.setSocialMentions(platform, on, true);
@@ -927,14 +927,14 @@ export class Host implements HostApi {
 
   setWatchPaused(id: string, paused: boolean): WatchView[] {
     const herd = this.herd;
-    if (herd === undefined) throw new Error("Agent-Noi host is not running");
+    if (herd === undefined) throw new Error("AgentNoi host is not running");
     pauseWatch(herd, id, paused);
     return this.watches();
   }
 
   removeWatch(id: string): WatchView[] {
     const herd = this.herd;
-    if (herd === undefined) throw new Error("Agent-Noi host is not running");
+    if (herd === undefined) throw new Error("AgentNoi host is not running");
     deleteWatch(herd, id);
     return this.watches();
   }
@@ -1686,7 +1686,7 @@ export class Host implements HostApi {
 
   private ownMemory() {
     const memory = this.herd?.store.memory;
-    if (memory === undefined) throw new Error("Agent-Noi host is not running");
+    if (memory === undefined) throw new Error("AgentNoi host is not running");
     return memory;
   }
 

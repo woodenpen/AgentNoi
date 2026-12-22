@@ -1,13 +1,13 @@
-// Builds Agent-Noi.app and a .dmg for this Mac's architecture, with Pi and Codex inside (ADR 0067).
+// Builds AgentNoi.app and a .dmg for this Mac's architecture, with Pi and Codex inside (ADR 0067).
 // Not signed or notarized yet (M5): the app is signed ad hoc, so macOS asks once before opening a
 // downloaded copy (right-click → 打开). `pnpm --filter @agentherd/desktop package:mac`.
 //
-// Agent-Noi.app/Contents/Resources/
+// AgentNoi.app/Contents/Resources/
 //   app/     Electron main, preload and renderer (electron-vite build) and the icon
 //   host/    the host's TypeScript sources, laid out like the repo (packages/<name>), with the npm
 //            packages they use in host/node_modules; Electron's Node strips the types, which it
 //            refuses to do under node_modules, so workspace packages are links there
-//   agents/  Pi and Codex at the versions Agent-Noi is adapted to (scripts/fetch-agents.ts)
+//   agents/  Pi and Codex at the versions AgentNoi is adapted to (scripts/fetch-agents.ts)
 
 import { execFileSync } from "node:child_process";
 import {
@@ -26,7 +26,7 @@ import { arch } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fetchAgents } from "./fetch-agents.ts";
 
-const NAME = "Agent-Noi";
+const NAME = "AgentNoi";
 const BUNDLE_ID = "io.github.woodenpen.agentnoi";
 const desktop = join(import.meta.dirname, "..");
 const repo = join(desktop, "..", "..");

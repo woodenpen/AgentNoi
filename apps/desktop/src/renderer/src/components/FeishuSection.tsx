@@ -29,7 +29,7 @@ export function FeishuSection() {
               ? channel.appId !== undefined
                 ? `应用 ${channel.appId}`
                 : "飞书机器人已就绪"
-              : "扫码后可在手机上对话和审批。任务仍在运行 Agent-Noi 的机器上执行。"
+              : "扫码后可在手机上对话和审批。任务仍在运行 AgentNoi 的机器上执行。"
           }
           trailing={
             <Button

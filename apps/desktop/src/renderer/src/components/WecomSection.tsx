@@ -140,7 +140,7 @@ export function WecomRow({
     >
       <p className="text-ink-muted text-sm">
         Agent 只能使用你在企业微信授权的工具，不读取聊天记录。企业微信不能控制
-        Agent-Noi，写入操作须在飞书审批。
+        AgentNoi，写入操作须在飞书审批。
       </p>
       {error !== "" && (
         <p role="alert" className="text-danger-text text-sm">

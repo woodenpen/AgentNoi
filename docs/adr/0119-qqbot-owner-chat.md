@@ -1,6 +1,6 @@
 # 0119. QQ private chat for the desktop owner
 
-Status: Accepted in Agent-Noi
+Status: Accepted in AgentNoi
 
 A QQ app can receive messages from many people. Access to its app credentials identifies the bot. To verify the owner, the desktop shows a random code for five minutes. The first matching private message binds the sender. When Tencent provides the scanner's open ID, the sender must match it. Group traffic and attachments never enter the inbox.
 

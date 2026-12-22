@@ -1,4 +1,4 @@
-# Agent-Noi documentation
+# AgentNoi documentation
 
 Start with the [installation and demo](../README.md#quick-start), then [run your own task](quickstart.md). [中文快速上手](quickstart.zh-CN.md)
 

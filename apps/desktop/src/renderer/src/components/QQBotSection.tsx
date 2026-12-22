@@ -126,7 +126,7 @@ export function QQBotSection() {
           }
         >
           <p className="text-ink-2 leading-6">
-            Agent-Noi 以只读方式使用本机 DSH 桌面版的机器人凭据。配对成功后，只有你确认的 QQ
+            AgentNoi 以只读方式使用本机 DSH 桌面版的机器人凭据。配对成功后，只有你确认的 QQ
             账号能通过私聊操作助手。
           </p>
         </Modal>
@@ -141,7 +141,7 @@ export function QQBotSection() {
                   alt="QQ 绑定二维码"
                   className="h-48 w-48 rounded-lg border border-line bg-paper p-2 [image-rendering:pixelated]"
                 />
-                <p>用手机 QQ 扫码，选择供 Agent-Noi 使用的机器人。</p>
+                <p>用手机 QQ 扫码，选择供 AgentNoi 使用的机器人。</p>
               </>
             ) : phase === "pairing" ? (
               <>

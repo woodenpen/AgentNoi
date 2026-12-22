@@ -1,6 +1,6 @@
 # ADR 0113 — Subscription briefs
 
-Accepted in Agent-Noi on 2026-12-06. Builds on the existing owner command and task paths. [Mailbox decision](0099-a-mailbox-for-the-herder.md)
+Accepted in AgentNoi on 2026-12-06. Builds on the existing owner command and task paths. [Mailbox decision](0099-a-mailbox-for-the-herder.md)
 
 ## Context
 

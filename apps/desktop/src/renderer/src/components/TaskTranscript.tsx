@@ -75,7 +75,7 @@ export function promptParts(text: string): PromptPart[] {
     if (known !== undefined || hint) {
       current = known
         ? { name: known.name, main: known.main, text: "" }
-        : { name: "Agent-Noi 的说明", main: false, text: line.slice("[AgentHerd] ".length) };
+        : { name: "AgentNoi 的说明", main: false, text: line.slice("[AgentHerd] ".length) };
       parts.push(current);
       continue;
     }

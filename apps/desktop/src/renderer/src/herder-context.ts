@@ -41,7 +41,7 @@ export const PART_HINTS: Record<HerderContextPart, string> = {
   system: "主管的规则、说话风格、折叠规则和连接的账号",
   tools: "主管能调用的每个工具的说明",
   memory: "每次都带上的记忆：你的画像、关于你、定了的事、主管笔记",
-  folds: "旧对话折叠后的摘要，和 Agent-Noi 加的提醒",
+  folds: "旧对话折叠后的摘要，和 AgentNoi 加的提醒",
   owner: "你说的话、你的回答，和任务结果之类的事件",
   herder: "主管写的回复和它发出的工具调用",
   results: "工具返回的内容：任务列表、网页、搜索结果……",

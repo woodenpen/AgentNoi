@@ -92,7 +92,7 @@ export class QQChannel implements Channel {
       this.connection("online");
       if (this.proofId) {
         void this.gateway
-          .send(binding.ownerId, "已连接 Agent-Noi。发送 /team list 查看任务。", this.proofId)
+          .send(binding.ownerId, "已连接 AgentNoi。发送 /team list 查看任务。", this.proofId)
           .catch(() => {});
         this.proofId = undefined;
       }

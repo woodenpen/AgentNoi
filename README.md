@@ -1,16 +1,16 @@
-# Agent-Noi
+# AgentNoi
 
 [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Run your own task](docs/quickstart.md)
 
-Agent-Noi is a personal assistant that runs on your computer. Chat on the desktop, in a QQ bot private chat or in Feishu. It remembers how you like to work, can delegate a goal to several agents, and follows up when a source you chose changes something you were counting on.
+AgentNoi is a personal assistant that runs on your computer. Chat on the desktop, in a QQ bot private chat or in Feishu. It remembers how you like to work, can delegate a goal to several agents, and follows up when a source you chose changes something you were counting on.
 
 ## Quick start
 
 Install Git and Node.js 22.18 or later. If you need pnpm, run `npm install --global pnpm@11.18.0` to get the project version. These commands work in Windows PowerShell as well.
 
 ```sh
-git clone https://github.com/woodenpen/Agent-Noi.git
-cd Agent-Noi
+git clone https://github.com/woodenpen/AgentNoi.git
+cd AgentNoi
 pnpm install --frozen-lockfile
 pnpm noi:desktop
 ```
@@ -54,6 +54,6 @@ Noi keeps the handoff summary and original delivery separately. A worker can loo
 
 ## License and credits
 
-Agent-Noi is built on [AgentHerd](https://github.com/zszz3/AgentHerd).
+AgentNoi is built on [AgentHerd](https://github.com/zszz3/AgentHerd).
 
 The code uses the [MIT license](LICENSE). The supervisor uses the [Pi agent loop](packages/herder-loop/UPSTREAM.md) and [acp-kernel](https://github.com/ranxianglei/acp-kernel) from [billion-context](https://github.com/ranxianglei/billion-context). The desktop figures have separate terms. [Context kernel license](packages/context-kernel/LICENSE) · [Artwork credits](apps/desktop/src/renderer/src/pet/figures/NOTICE.md)

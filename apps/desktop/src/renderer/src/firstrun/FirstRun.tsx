@@ -214,7 +214,7 @@ export function FirstRun() {
       title = "准备好了";
       hint = "没完成的项目，之后在「设置」「主管」「模型」页都能补上。";
       body = <DoneBody />;
-      primary = "进入 Agent-Noi";
+      primary = "进入 AgentNoi";
       onPrimary = finish;
       break;
   }
@@ -252,7 +252,7 @@ export function FirstRun() {
             <Logo size={64} />
             <div className="flex flex-col items-center gap-3">
               <h1 className="font-semibold text-[length:calc(30px*var(--ah-font-scale))] text-ink tracking-[-0.6px]">
-                欢迎使用 Agent-Noi
+                欢迎使用 AgentNoi
               </h1>
               <p className="max-w-[400px] text-base text-ink-muted leading-6">
                 在桌面把任务交给 Noi。它记住你的偏好，协调工作代理，在需要你决定时把卡片送到对话里。
