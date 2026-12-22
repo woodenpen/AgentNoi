@@ -159,6 +159,9 @@ later task gets and which counts as the owner allowing that step.
 
 ### Context and restarts
 
+The first owner message can use keyword recall immediately while the local vector model
+loads in the background. Subsequent turns use hybrid recall once the model is ready.
+
 - A failed Herder turn is retried, then run on the next model, then held with a 「重试」 card;
   key, balance and request errors are not retried ([ADR 0037](../adr/0037-herder-retries-and-never-drops.md), spec 08 §5).
   The card goes out only when the owner's words wait (timers and letters wait quietly), and it is
