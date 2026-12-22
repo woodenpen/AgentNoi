@@ -21,6 +21,7 @@ import { HERDER_RETRY_TARGET } from "./herder-port.ts";
 import { DEFAULT_TIMEOUT_MINUTES, type OwnerInputSource } from "./inbox.ts";
 import { MAILBOX_TARGET } from "./mailbox.ts";
 import { forgetMemory, memoryListText, restoreMemory } from "./memory-commands.ts";
+import { PersonalTree } from "./personal-tree.ts";
 import { briefCommand, readingHandoff } from "./reading-brief.ts";
 import type { Relay } from "./relay.ts";
 import { WORKSPACE_TARGET } from "./task-runner.ts";
@@ -44,6 +45,7 @@ interface OpenChoices {
 
 export class OwnerCommands {
   private readonly teamJobs = new Map<AbortController, Promise<void>>();
+  readonly tree: PersonalTree;
 
   runTeam(input: string): Promise<void> {
     const ctx = this.ctx,
@@ -54,6 +56,7 @@ export class OwnerCommands {
     const preferred = ordinary.find((p) => p.id === "pi") ?? ordinary[0];
     const model = ctx.opts.teamModel ?? ctx.opts.researchTeamModel;
     const job = personalTeamCommand(ctx.store, input, locale, {
+      tree: (command) => this.tree.command(command),
       ...(model ? { model } : {}),
       profiles: profiles.map((p) => p.id),
       ...(preferred ? { defaultProfile: preferred.id } : {}),
@@ -82,6 +85,7 @@ export class OwnerCommands {
 
   constructor(ctx: HerdContext, relay: Relay, tasks: TaskOps) {
     this.ctx = ctx;
+    this.tree = new PersonalTree(ctx);
     this.relay = relay;
     this.tasks = tasks;
   }

@@ -124,3 +124,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0118](0118-desktop-owner-channel.md) | Run the owner conversation locally and attach an optional Feishu transport to the running supervisor | Accepted in AgentNoi |
 | [0119](0119-qqbot-owner-chat.md) | Pair QQ private chat with the desktop owner using a scan or an existing DSH bot | Accepted in AgentNoi |
 | [0120](0120-team-evidence-on-demand.md) | Hand off compact state, retrieve scoped evidence and track its consumers | Accepted in AgentNoi |
+| [0121](0121-local-behavior-tree.md) | Recheck team state before sending an owner reminder | Accepted in AgentNoi |

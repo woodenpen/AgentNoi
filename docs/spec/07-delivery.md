@@ -187,6 +187,16 @@ Preserve an independent result whose worker could have consulted it but never di
 [Runtime tests](../../packages/core/test/work-context.test.ts) and
 [gateway test](../../packages/core/test/e2e/mcp.e2e.test.ts) cover these cases.
 
+### E2E-NOI-TREE — Recheck before interrupting the owner
+
+Set a deadline watch and a review reminder for one team. During overnight quiet hours
+the team blocks and then delivers. On leaving quiet hours send only the review reminder.
+For a different team, report a block before its deadline with a command to inspect the step.
+Check a missed repeat, pause, restart, rollback on enqueue failure and owner-only access.
+With a fake QQ gateway, set a reminder in private chat, preview on desktop and receive
+one fresh notice. The tests use [the real host and fake clock](../../packages/core/test/personal-tree.test.ts)
+and [the QQ transport fixture](../../packages/host/test/qqbot.test.ts).
+
 ### E2E-NOI-GOAL — Follow an unfinished goal when the world changes
 
 A calendar update moves a review from Friday to Wednesday. An independent description is already written. Only a live notice from a followed source can initiate an assessment. The owner sees the original constraint, an excerpt from the notice, the affected step and its consumer. A stranger's tap does nothing. The owner accepts, resumes the run and receives a briefing with the updated date and the original description. A repeated tap, an expired card, an old plan version or a forgotten goal cannot change the plan. A muted source stays quiet across a restart.

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { StatementSync } from "node:sqlite";
@@ -637,6 +638,29 @@ export class Store {
 
   setState(key: string, value: unknown, at?: Date): void {
     this.stmtSetState.run(key, JSON.stringify(value), (at ?? new Date()).toISOString());
+  }
+
+  /** Advance a saved rule set and queue its owner notice in the same commit. */
+  advanceWithNotice(key: string, before: unknown, next: unknown, text: string, at: Date): boolean {
+    const now = at.toISOString();
+    let changed = false;
+    this.transaction(() => {
+      const result = this.db
+        .prepare("UPDATE state SET value_json=?, updated_at=? WHERE key=? AND value_json=?")
+        .run(JSON.stringify(next), now, key, JSON.stringify(before));
+      if (!result.changes) return;
+      changed = true;
+      if (!text) return;
+      this.addHerderTurn("herder", text);
+      this.addOutbox({
+        id: randomUUID(),
+        view: { kind: "text", text },
+        attempts: 0,
+        nextAt: now,
+        createdAt: now,
+      });
+    });
+    return changed;
   }
 
   deleteState(key: string): void {
