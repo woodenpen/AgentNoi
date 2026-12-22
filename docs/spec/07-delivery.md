@@ -172,6 +172,9 @@ local host. An ACP child uses the selected workspace. The coordinator checks the
 file and records the native task ID and receipt. An outsider's message starts nothing.
 Completing and reopening the team cannot reissue its accepted action. The same scheduler
 supports independent outputs, a join, text-only requests and explicit reconciliation.
+For a text plan with no initial inputs, use the quantities in the goal and shared
+context to calculate a shortfall. Pass it to the note writer. Withhold one quantity
+and confirm the writer waits for clarification.
 [CLI-to-host test](../../packages/cli/test/work-team.test.ts),
 [Herder tool boundaries](../../packages/herder/test/work-team.test.ts) and
 [scheduler tests](../../packages/core/test/work-team.test.ts) cover these behaviors.

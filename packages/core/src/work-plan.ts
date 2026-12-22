@@ -403,7 +403,7 @@ async function selectEvidence(
   };
   const system =
     trust +
-    "Check what information is missing for this step before doing the work. Return JSON only. Read the actual values in inputs[].output and evidence[].text. Source titles describe available records, they do not establish facts. " +
+    "Check what information is missing for this step before doing the work. Return JSON only. Read the owner's goal and context, inputs[].output and evidence[].text. Source titles describe available records, they do not establish facts. " +
     `In missing, name a required fact that the provided values lack. In source, choose one key from ${JSON.stringify(keys)} that can supply it. If all required facts are present, use empty strings for both. ` +
     (pages
       ? "Include query and offset. Use an empty query and offset 0 to read from the start, a short exact phrase to find a passage, or the last next offset to continue."
@@ -462,8 +462,14 @@ export async function runTextWork(
   }
   const system =
     trust +
-    "Do the assigned step for the owner. You cannot access files or perform external actions. Use the exact facts and wording from inputs[].output and evidence[].text. Return only the requested deliverable in the owner's language. Never guess. If information is missing, start with NEEDS_INPUT and explain the gap." +
-    (p.step.forHandoff ? handoffInstructions : "");
+    "Do only step.task. Use the facts in the owner's goal and context. " +
+    (p.inputs.length || evidence.length
+      ? "Also use inputs[].output and evidence[].text. Preserve exact values when quoting. "
+      : "This step starts from the owner's request. It needs no previous step. ") +
+    "Calculate or derive the requested result from the available facts. You cannot access files or perform external actions. " +
+    "If an essential fact is missing and cannot be derived, start with NEEDS_INPUT and ask for it. " +
+    (p.step.forHandoff ? handoffInstructions : "") +
+    "\nReturn the actual deliverable in the owner's language. For a short answer give the result directly, without a header or metadata.";
   const answer = (await model.complete(system, JSON.stringify(request), deadline)).trim();
   deadline.throwIfAborted();
   if (!answer) throw new Error("Worker returned no deliverable.");

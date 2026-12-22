@@ -798,6 +798,9 @@ earlier deliveries reachable through `needs`. An imported plan or `team_plan` ca
 additional sources in `contextFrom`. These are ordering constraints. Their bodies are
 available only on request, and their own extra sources stay private to them.
 
+Text workers check the owner's goal and context as well as any predecessor results.
+An initial step can derive its result from owner facts alone. A missing essential fact
+that cannot be derived or retrieved still blocks the step.
 Text steps select a source by key when a fact is missing. Workers with a gateway use
 `herd_evidence` in their initial turn. Other workers keep full direct inputs. A read records
 the source version and range. Revisions invalidate the changed step, its declared consumers
