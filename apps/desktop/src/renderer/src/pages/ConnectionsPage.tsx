@@ -10,6 +10,7 @@ import { FeedsSection } from "../components/FeedsSection";
 import { LarkRow } from "../components/LarkSection";
 import { ObsidianRow } from "../components/ObsidianRow";
 import { PluginsSection } from "../components/PluginsSection";
+import { QQBotSection } from "../components/QQBotSection";
 import { SocialRows } from "../components/SocialSection";
 import { Group, Section } from "../components/ui";
 import { WecomRow } from "../components/WecomSection";
@@ -27,9 +28,11 @@ function Summary({
   const socials = useApp((s) => s.socials);
   const lark = useApp((s) => s.lark);
   const apps = useApp((s) => s.apps);
+  const qq = useApp((s) => s.qqBot?.phase);
   const vault = useApp((s) => s.status?.obsidianVault);
   if (socials === undefined || lark === undefined || apps === undefined) return null;
   const connected =
+    (qq === "connected" ? 1 : 0) +
     socials.filter((s) => s.state === "ready").length +
     (lark.state === "ready" ? 1 : 0) +
     (apps.apps.some((a) => a.slug === "notion" && a.connected) ? 1 : 0) +
@@ -37,6 +40,7 @@ function Summary({
     (wecom?.state === "connected" ? 1 : 0) +
     (dingtalk?.state === "connected" ? 1 : 0);
   const failed =
+    (qq === "failed" ? 1 : 0) +
     socials.filter((s) => s.state === "failed").length +
     (lark.state === "failed" ? 1 : 0) +
     (wecom?.state === "failed" ? 1 : 0) +
@@ -65,6 +69,7 @@ export function ConnectionsPage() {
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-3">
         <Summary wecom={wecom} dingtalk={dingtalk} />
+        <QQBotSection />
         <Section title="账号">
           <Group>
             <SocialRows />

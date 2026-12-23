@@ -93,20 +93,54 @@ export function isQuiet(range: string | undefined, now: Date): boolean {
   return start < end ? local >= start && local < end : local >= start || local < end;
 }
 
-export function inspectRule(store: Store, state: Rules, rule: Rule, now: Date, en: boolean) {
-  const run = rule.kind === "remind" ? undefined : store.workTeams.get(rule.team);
-  const result = policy({
-    rule,
-    team: run ? workStatus(run) : rule.kind === "remind" ? undefined : "missing",
-    paused: state.paused,
-    quiet: isQuiet(state.quiet, now),
-    due: "due" in rule && rule.due <= now.getTime(),
-  });
+/** The desktop projection and the scheduler must agree on the winning branch. */
+function decide(facts: Facts, en: boolean) {
+  const result = policy(facts);
   if (!result.intent) throw new Error("Missing attention decision.");
   const intent = result.intent;
-  const reason = labels[intent][en ? 1 : 0];
+  const effect =
+    intent === "removed" || intent === "finished"
+      ? "retire"
+      : intent === "paused" || intent === "quiet"
+        ? "defer"
+        : result.status === "success"
+          ? "notify"
+          : "wait";
+  return { status: result.status, reason: labels[intent][en ? 1 : 0], intent, effect } as const;
+}
+
+/** Synthetic inputs to the same decision function. Never schedule, store or deliver anything. */
+export function treeExamples(en: boolean) {
+  const sample: Facts = {
+    rule: { id: "", kind: "watch", team: "", due: 0 },
+    team: "blocked",
+    due: false,
+    quiet: false,
+    paused: false,
+  };
+  return {
+    blocked: decide(sample, en),
+    quiet: decide({ ...sample, quiet: true }, en),
+    delivered: decide({ ...sample, team: "delivered" }, en),
+    running: decide({ ...sample, team: "running" }, en),
+  };
+}
+
+export function inspectRule(store: Store, state: Rules, rule: Rule, now: Date, en: boolean) {
+  const run = rule.kind === "remind" ? undefined : store.workTeams.get(rule.team);
+  const result = decide(
+    {
+      rule,
+      team: run ? workStatus(run) : rule.kind === "remind" ? undefined : "missing",
+      paused: state.paused,
+      quiet: isQuiet(state.quiet, now),
+      due: "due" in rule && rule.due <= now.getTime(),
+    },
+    en,
+  );
+  const { intent, reason } = result;
   let notice = "";
-  if (result.status === "success" && intent !== "removed" && intent !== "finished") {
+  if (result.effect === "notify") {
     if (rule.kind === "remind") notice = rule.note;
     else {
       const step =
@@ -115,5 +149,5 @@ export function inspectRule(store: Store, state: Rules, rule: Rule, now: Date, e
       notice = `${reason} · ${detail}\n/team show ${rule.team}${step ? ` ${step}` : ""}`;
     }
   }
-  return { status: result.status, reason, notice };
+  return { ...result, notice };
 }

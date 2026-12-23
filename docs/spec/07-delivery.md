@@ -207,6 +207,11 @@ compute a vector. Only one loader should run. See the
 
 ### E2E-NOI-TREE — Recheck before interrupting the owner
 
+Open the Behavior tree page and switch between the four simulated outcomes. Confirm that
+no message or rule is written. Add a real reminder, pause from chat, reopen the page,
+resume and verify a single notice. Inspect, then remove a repeat. Confirm that the QQ bot
+is available under Connections and its private commands update this same tree.
+
 Set a deadline watch and a review reminder for one team. During overnight quiet hours
 the team blocks and then delivers. On leaving quiet hours send only the review reminder.
 For a different team, report a block before its deadline with a command to inspect the step.
@@ -234,3 +239,10 @@ Start with a fresh profile. The host accepts a desktop command, saves the owner'
 Start a local host with a test DSH profile or scan for a bot. Send the displayed code in a private chat. Verify that only the paired sender can submit a command, see a text reply and answer a current choice. A group, a duplicate event and a replaced connection start no work. If the model returns an empty direct answer, the owner gets a retry prompt. Pause, restart and resume. Unlink QQ while desktop and Feishu remain usable. Check that the DSH file stays intact and that a scanned secret is removed on unlink.
 
 [Host and pairing](../../packages/host/test/qqbot.test.ts) · [Text channel](../../packages/channel-qqbot/test/channel.test.ts) · [Empty replies](../../packages/herder/test/herder.test.ts)
+
+### E2E-NOI-KEY-FILE — Use a provider key without importing it
+
+Launch with a temporary key file. Check that only the intended built-in service resolves
+the key, including when a custom service has the same ID. Verify that the file path is
+removed from the host environment, no credential is saved, and malformed input is ignored.
+See the [host configuration test](../../packages/host/test/config.test.ts).

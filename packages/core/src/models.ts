@@ -47,6 +47,8 @@ export interface ModelSettings {
 /** Reads and writes secrets, e.g. <home>/secrets.json. */
 export interface SecretStore {
   get(account: string): string | undefined;
+  /** Optional host-only credentials scoped to a catalog provider, never a custom endpoint. */
+  builtinKey?(provider: string): string | undefined;
   set(account: string, value: string): void;
   delete(account: string): void;
 }

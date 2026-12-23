@@ -181,7 +181,8 @@ goes to the host log. A Markdown image on the web becomes a link.
 
 ## 4. QQ private chat
 
-In Settings, scan with mobile QQ or reuse the desktop DSH bot after pausing its plugin.
+In Connections → QQ bot, scan with mobile QQ or reuse the desktop DSH bot after pausing its plugin.
+The connections summary counts an active QQ link as connected and a failed one as an error.
 The desktop shows a one-time code when the gateway is ready. Send the whole code in
 a private message within five minutes. The channel saves the verified sender for this app.
 It accepts only that sender's private text and drops repeated message IDs within its recent window.

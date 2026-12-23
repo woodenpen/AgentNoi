@@ -21,6 +21,8 @@ import type {
   ScheduleWhen,
   Task,
   TranscriptEntry,
+  TreeAction,
+  TreeView,
 } from "@agentherd/core";
 import type {
   AskView,
@@ -52,6 +54,8 @@ export type {
   MailboxKind,
   MailboxSource,
   ScheduleWhen,
+  TreeAction,
+  TreeView,
 } from "@agentherd/core";
 export type {
   CodexAction,
@@ -1333,6 +1337,7 @@ export interface HostApi {
   codexSession(input: CodexAction): Promise<CodexView>;
   codexAsk(input: CodexQuestion): Promise<string>;
   codexHandoff(input: CodexRequest): Promise<string>;
+  treeView(action?: TreeAction): TreeView;
   /** The owner pressed a button on a card in the pet's bubble. */
   petPress(target: string, action: string): Promise<PetView>;
   /** The owner stopped a task (the pet's task card): its agent stops, the task stays (ADR 0072). */
@@ -1476,6 +1481,7 @@ export const HOST_METHODS: readonly HostMethod[] = [
   "codexSession",
   "codexAsk",
   "codexHandoff",
+  "treeView",
   "petPress",
   "stopTask",
   "pluginCatalog",

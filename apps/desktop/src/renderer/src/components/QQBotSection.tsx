@@ -51,7 +51,7 @@ export function QQBotSection() {
   }
 
   return (
-    <Section title="QQ 机器人 · 可选">
+    <Section title="QQ 机器人">
       <Group>
         <Row
           icon={
@@ -168,7 +168,7 @@ export function QQBotSection() {
               <>
                 <p className="text-danger-text">{message}</p>
                 <Button variant="secondary" onClick={close}>
-                  返回设置
+                  返回应用连接
                 </Button>
               </>
             ) : (

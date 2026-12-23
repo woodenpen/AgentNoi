@@ -95,6 +95,9 @@ describe("E2E-NOI-QQBOT", () => {
     await bot.say("/team tree remind 5s Private test", "other", "visitor");
     await bot.say("/team tree remind 5s Check the list", "set");
     await vi.waitFor(() => expect(bot.sent.at(-1)?.replyTo).toBe("set"));
+    expect(host.treeView().rules).toMatchObject([{ kind: "remind", note: "Check the list" }]);
+    expect(host.treeView({ op: "pause" }).rules[0]?.intent).toBe("paused");
+    expect(host.treeView({ op: "resume" }).paused).toBe(false);
     await host.petSay("/team tree why");
     expect(JSON.stringify(host.pet())).toContain("Check the list");
     expect(JSON.stringify(host.pet())).not.toContain("Private test");

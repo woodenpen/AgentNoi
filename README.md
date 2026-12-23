@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm noi:desktop
 ```
 
-Choose a supervisor model and open **对话** (Chat). For a local model, select **自定义服务** (Custom service) and enter its endpoint and model ID. To chat from your phone, open **设置** (Settings) and choose QQ or Feishu. QQ supports a new QR connection or a bot already configured in DeepSeek Harness (DSH) Desktop. [Pair a phone](docs/quickstart.md#continue-from-your-phone-optional)
+Choose a supervisor model and open **对话** (Chat). For a local model, select **自定义服务** (Custom service) and enter its endpoint and model ID. To chat from your phone, open **应用连接 → QQ 机器人** (Connections → QQ bot) or **设置 → 飞书** (Settings → Feishu). QQ supports a new QR connection or a bot already configured in DeepSeek Harness (DSH) Desktop. [Pair a phone](docs/quickstart.md#continue-from-your-phone-optional)
 
 Run `pnpm noi:demo` for an offline example with a preset plan and text replies. Look for the Tuesday invitation, then `Total: 70` from a Markdown report that a worker wrote in a temporary folder. To see a change of plan, run `pnpm noi:follow-demo`. The organizer moves a review to Wednesday. When the owner confirms and resumes, the schedule runs again and the exhibit label is reused.
 
@@ -25,7 +25,7 @@ You can also give Noi your own request from the terminal. [First task, model set
 
 ### Try a reminder without a model
 
-Choose **跳过引导** (Skip setup) and open **对话** (Chat). Send `/team tree remind 30s Stand up` and then `/team tree why` to see why the assistant is waiting. Keep the app running to receive the reminder.
+Open **行为树** (Behavior tree) in the sidebar. Try the sample scenarios to see when the assistant would interrupt you. Choose **添加规则** (Add rule) to set a 30-second reminder. Keep the app open and check **对话** (Chat) for the result. You can also send `/team tree why` from chat.
 
 For active work, use `/team tree watch TEAM_ID 20m`. The assistant points you to a blocked step or checks in if the team misses the deadline. Early delivery cancels the check. [Try the behavior tree, delivery reminders and quiet hours](docs/quickstart.md#behavior-tree)
 

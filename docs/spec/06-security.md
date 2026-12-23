@@ -19,6 +19,11 @@ a mistake with the user's shell. This spec lists the rules that keep that power 
 
 ## 2. Secrets
 
+An optional launch setting points to an external key file for the built-in DeepSeek provider.
+The local host consumes the path before starting tools. The file is read-only. Keep the
+path and contents out of model settings, diagnostics and the renderer. A custom endpoint
+cannot inherit this provider key by reusing a service ID ([ADR 0123](../adr/0123-built-in-provider-key-file.md)).
+
 The Codex reader uses the desktop host API only ([ADR 0122](../adr/0122-read-only-codex-handoff.md)).
 Check thread visibility before each retrieval. Treat excerpts as untrusted data.
 Exclude tools, raw logs, reasoning and attachments. Only an explicit question or handoff

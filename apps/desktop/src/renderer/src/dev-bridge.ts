@@ -892,6 +892,9 @@ function installFakeBridge(): void {
     cancelDingTalkLogin: clearDingTalk,
     disconnectDingTalk: clearDingTalk,
     pet: () => delay(pet),
+    treeView: async () => {
+      throw new Error("请在桌面端管理行为树。");
+    },
     codexThreads: async () => ({ items: [] }),
     codexSession: async () => ({ watch: "off" as const }),
     codexAsk: async () => {

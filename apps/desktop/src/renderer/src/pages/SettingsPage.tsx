@@ -33,7 +33,6 @@ import { type ShortcutState, shortcutLabel, shortcutOf } from "../../../shared/p
 import { THEMES, type Theme } from "../../../shared/theme";
 import { FeishuSection } from "../components/FeishuSection";
 import { FigurePicker } from "../components/FigurePicker";
-import { QQBotSection } from "../components/QQBotSection";
 import {
   Button,
   Group,
@@ -80,7 +79,6 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-7">
-      <QQBotSection />
       <FeishuSection />
 
       <Section title="审批方式">

@@ -136,6 +136,7 @@ import type {
   TasksView,
   Tier,
   TranscriptView,
+  TreeAction,
   WatchView,
   WecomView,
   WestockTest,
@@ -1547,6 +1548,10 @@ export class Host implements HostApi {
   }
   codexHandoff(input: CodexRequest) {
     return this.codex().handoff(input);
+  }
+  treeView(action?: TreeAction) {
+    if (!this.herd) throw new Error("本机助手尚未就绪。");
+    return this.herd.treeView(action);
   }
 
   async petSay(text: string, paths: string[] = []): Promise<PetView> {

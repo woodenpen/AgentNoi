@@ -40,6 +40,7 @@ import { type JsonRpcMessage, McpGateway } from "./mcp-gateway.ts";
 import { noticeLevels, setNoticeLevel } from "./notices.ts";
 import { Outbox } from "./outbox.ts";
 import { OwnerCommands } from "./owner-commands.ts";
+import type { TreeAction } from "./personal-tree.ts";
 import { readBrief } from "./reading-brief.ts";
 import { Registry } from "./registry.ts";
 import { Relay, type RelayState } from "./relay.ts";
@@ -470,6 +471,10 @@ export class Herd {
   /** The active relay, if its task is still open. */
   relay(): RelayState | undefined {
     return this.relays.current();
+  }
+
+  treeView(action?: TreeAction) {
+    return this.owner.tree.dashboard(action);
   }
 
   async start(): Promise<void> {
