@@ -32,6 +32,13 @@ import type {
   Risk,
   TextView,
 } from "@agentherd/protocol";
+import type {
+  CodexAction,
+  CodexPage,
+  CodexQuestion,
+  CodexRequest,
+  CodexView,
+} from "./codex-api.ts";
 
 export type {
   HerderContextItem,
@@ -46,6 +53,17 @@ export type {
   MailboxSource,
   ScheduleWhen,
 } from "@agentherd/core";
+export type {
+  CodexAction,
+  CodexContext,
+  CodexPage,
+  CodexQuestion,
+  CodexRequest,
+  CodexThread,
+  CodexView,
+  SessionStatus,
+  SessionWatch,
+} from "./codex-api.ts";
 
 export const API_VERSION = 1;
 
@@ -1311,6 +1329,10 @@ export interface HostApi {
    * dropped on the pet (ADR 0082): pictures go in as images, the rest as lines with their paths.
    */
   petSay(text: string, paths?: string[]): Promise<PetView>;
+  codexThreads(query?: string, cursor?: string): Promise<CodexPage>;
+  codexSession(input: CodexAction): Promise<CodexView>;
+  codexAsk(input: CodexQuestion): Promise<string>;
+  codexHandoff(input: CodexRequest): Promise<string>;
   /** The owner pressed a button on a card in the pet's bubble. */
   petPress(target: string, action: string): Promise<PetView>;
   /** The owner stopped a task (the pet's task card): its agent stops, the task stays (ADR 0072). */
@@ -1450,6 +1472,10 @@ export const HOST_METHODS: readonly HostMethod[] = [
   "logoutDanjuan",
   "pet",
   "petSay",
+  "codexThreads",
+  "codexSession",
+  "codexAsk",
+  "codexHandoff",
   "petPress",
   "stopTask",
   "pluginCatalog",

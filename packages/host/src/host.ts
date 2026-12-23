@@ -155,7 +155,10 @@ import {
 import { Apps, newComposioUserId } from "./apps.ts";
 import type { AgentDef, Fetchers } from "./catalog.ts";
 import { withClaudeHome } from "./claude-home.ts";
+import type { CodexAction, CodexQuestion, CodexRequest } from "./codex-api.ts";
 import { withCodexHome } from "./codex-home.ts";
+import { type CodexReader, CodexRpc } from "./codex-rpc.ts";
+import { CodexSessions } from "./codex-sessions.ts";
 import { type CliConfig, readConfig, secretFile, writeConfig } from "./config.ts";
 import { Danjuan, type DanjuanBrowser } from "./danjuan.ts";
 import { DingTalkAccount } from "./dingtalk-account.ts";
@@ -213,6 +216,7 @@ export const AGENT_DOWN_MS = 30 * 60_000;
 
 export interface HostOptions {
   home: string;
+  codexReader?: CodexReader;
   /** Run background memory jobs. Off in tests. */
   memoryJobs?: boolean;
   userHome?: string;
@@ -279,6 +283,7 @@ export class Host implements HostApi {
   private readonly opts: HostOptions;
   private readonly listeners = new Set<(event: HostEvent) => void>();
   private herd: Herd | undefined;
+  private sessions: CodexSessions | undefined;
   private toolCatalog: ToolCatalog | undefined;
   /** The 上下文 tab as last built, by its key (ADR 0095). */
   private contextView: HerderContextView | undefined;
@@ -1054,6 +1059,8 @@ export class Host implements HostApi {
   }
 
   private async stopHerd(): Promise<void> {
+    this.sessions?.stop();
+    this.sessions = undefined;
     const herd = this.herd;
     this.herd = undefined;
     const worker = this.memoryWorker;
@@ -1214,12 +1221,35 @@ export class Host implements HostApi {
     try {
       this.herd = herd;
       await herd.start();
+      const env = this.opts.env ?? process.env;
+      this.sessions = new CodexSessions({
+        home: this.opts.userHome ?? homedir(),
+        store: herd.store,
+        env,
+        reader: this.opts.codexReader ?? new CodexRpc(env),
+        model: () => teamModel(this.settings(), this.opts.secrets, this.opts.env),
+        notice: (text, paired) => {
+          if (this.herd !== herd) return;
+          if (paired) {
+            void herd.tell(text).catch(() => {});
+          } else {
+            herd.store.addHerderTurn("herder", text);
+            this.petFeed.sent(
+              { channelId: "desktop", id: randomBytes(16).toString("hex") },
+              { kind: "text", text },
+            );
+          }
+        },
+      });
+      this.sessions.start();
       this.writeWaitingProfile();
       this.startMemoryWorker(herd);
       this.log(
         `[herd] desktop ready; agents: ${this.profileList.map((p) => p.id).join(", ") || "none"}`,
       );
     } catch (error) {
+      this.sessions?.stop();
+      this.sessions = undefined;
       this.herd = undefined;
       this.log(`[herd] could not start: ${(error as Error).message}`);
       await herd.stop().catch(() => {});
@@ -1500,6 +1530,23 @@ export class Host implements HostApi {
       (id) => store.task(id)?.task.title,
       (ref) => this.petFeed.isOpen(ref),
     );
+  }
+
+  private codex() {
+    if (!this.sessions) throw new Error("本机助手尚未就绪。");
+    return this.sessions;
+  }
+  codexThreads(query?: string, cursor?: string) {
+    return this.codex().list(query, cursor);
+  }
+  codexSession(input: CodexAction) {
+    return this.codex().action(input);
+  }
+  codexAsk(input: CodexQuestion) {
+    return this.codex().ask(input);
+  }
+  codexHandoff(input: CodexRequest) {
+    return this.codex().handoff(input);
   }
 
   async petSay(text: string, paths: string[] = []): Promise<PetView> {

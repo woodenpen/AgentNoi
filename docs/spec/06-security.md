@@ -19,6 +19,12 @@ a mistake with the user's shell. This spec lists the rules that keep that power 
 
 ## 2. Secrets
 
+The Codex reader uses the desktop host API only ([ADR 0122](../adr/0122-read-only-codex-handoff.md)).
+Check thread visibility before each retrieval. Treat excerpts as untrusted data.
+Exclude tools, raw logs, reasoning and attachments. Only an explicit question or handoff
+may move reviewed excerpts to a supervisor model or a persistent team. The opt-in
+paired notification contains a generic turn status.
+
 - QQ pairing codes stay in the local setup flow and are consumed before the owner inbox.
   A scan stores the app secret only after sender verification. Unlink removes it. For DSH
   reuse, the host reads only the configured desktop profile on opt-in and reconnect. The
