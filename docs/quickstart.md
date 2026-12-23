@@ -81,6 +81,18 @@ With a supervisor model, try `/team plan --text Draft a notice and a supply list
 
 Save up to 12 rules. Use s, m, h or d for delays between 5 seconds and 365 days. Repeats need at least a minute. The host must be awake and running to deliver notices. On restart it rechecks the current state. Quiet hours defer new tree reminders only. QQ can limit proactive sends, so the desktop keeps a record.
 
+### Codex sessions
+
+Run both apps on the same computer under the same OS account. AgentNoi looks for the Codex desktop CLI on Windows and checks PATH. Set `CODEX_PATH` to an absolute executable path before launch to choose a specific installation. The CLI must support `thread/list` and `thread/turns/list`.
+
+1. Open **对话 → Codex** or type `/codex` in the main desktop chat. Search by title or paste a full thread ID. Confirm the project and timestamp. Select one unarchived thread visible to the current Codex account.
+2. Review requests, replies and recent progress. Each page holds up to six turns. Use **查看更早对话** for older turns and **回到最新** for the latest. The watcher follows the latest turn even while you read older pages. Expand the preview to check the exact excerpt. Long text is clipped.
+3. Ask what remains unverified or click **生成交接说明** to request a handoff summary. The displayed supervisor model receives the excerpt and your question. Follow-ups include up to two exchanges from the same version. Check the excerpt before using a hosted model. Viewing, copying and monitoring require no model.
+4. Click **移交给 Noi**, enter a goal such as “Write one test case per unresolved issue, with steps and expected results”, and check the preview. **创建待运行任务** saves the excerpt in an independent local text plan visible via team commands in paired chats. Send the proposed `/team run …` command to run it. Refresh if the source changed before confirmation.
+5. Choose desktop alerts, end status in paired chats or manual refresh. The first two check for changes about every 12 seconds. Paired alerts contain only end, interruption or failure status. **断开** stops the watcher and removes the binding. Independent tasks remain available until removed with `/team forget TEAM_ID`.
+
+This connection reads history only. It never posts to Codex, approves actions or runs Codex commands. End status records a turn boundary. Check the answer for actual results. An uncertain state is labelled **状态待确认**. The watcher pauses when the host quits or sleeps. Check sensitive excerpts yourself even after automated redaction.
+
 ### Continue from your phone (optional)
 
 #### QQ private chat

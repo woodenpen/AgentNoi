@@ -892,6 +892,14 @@ function installFakeBridge(): void {
     cancelDingTalkLogin: clearDingTalk,
     disconnectDingTalk: clearDingTalk,
     pet: () => delay(pet),
+    codexThreads: async () => ({ items: [] }),
+    codexSession: async () => ({ watch: "off" as const }),
+    codexAsk: async () => {
+      throw new Error("请在桌面端连接 Codex。");
+    },
+    codexHandoff: async () => {
+      throw new Error("请在桌面端连接 Codex。");
+    },
     petSay: (text, paths = []) => {
       if (!pet.connected) return Promise.reject(new Error("本机助手尚未就绪，请稍后重试"));
       const files = paths.map((p) => `[主人拖来文件「${p.split("/").at(-1)}」：${p}]`);

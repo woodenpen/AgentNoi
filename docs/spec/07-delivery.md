@@ -190,6 +190,14 @@ Preserve an independent result whose worker could have consulted it but never di
 [Runtime tests](../../packages/core/test/work-context.test.ts) and
 [gateway test](../../packages/core/test/e2e/mcp.e2e.test.ts) cover these cases.
 
+### E2E-NOI-CODEX — Follow and hand off a selected Codex thread
+
+Choose one visible thread, inspect an older page, then receive one notice as the
+latest turn finishes. Check that summaries exclude private items. A new version,
+account visibility loss or a changed model prevents silent reuse. Transfer a reviewed
+excerpt and confirm no worker ran. Disconnect during a read and confirm it cannot
+restore the selection. See [session tests](../../packages/host/test/codex-sessions.test.ts).
+
 ### E2E-NOI-LOCAL-RECALL — Start a conversation while the memory model loads
 
 Hold model loading open. Verify that the first search returns an existing keyword hit

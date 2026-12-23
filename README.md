@@ -29,6 +29,12 @@ Choose **跳过引导** (Skip setup) and open **对话** (Chat). Send `/team tre
 
 For active work, use `/team tree watch TEAM_ID 20m`. The assistant points you to a blocked step or checks in if the team misses the deadline. Early delivery cancels the check. [Try the behavior tree, delivery reminders and quiet hours](docs/quickstart.md#behavior-tree)
 
+### Pick up a Codex conversation
+
+Open **对话 → Codex** in the desktop app and search by title or paste a full thread ID. Review owner requests, Codex replies and current progress. Ask what remains unverified or choose **移交给 Noi** to create a pending text task from the selected excerpt. Send the proposed run command when ready.
+
+Reading and monitoring use no model. Alerts stay on the desktop by default. You can also send the end status to paired chats. [Selection, data sharing and disconnect](docs/quickstart.md#codex-sessions)
+
 ## What you can ask
 
 | What you ask | What you can inspect |

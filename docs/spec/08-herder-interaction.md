@@ -6,7 +6,17 @@ other message, its relayed replies were long, and an error silently dropped the 
 
 Applied ADRs: [0035](../adr/0035-herder-finds-projects-owner-picks.md),
 [0036](../adr/0036-message-cards-by-kind.md), [0037](../adr/0037-herder-retries-and-never-drops.md),
-[0038](../adr/0038-herder-memory.md), [0043](../adr/0043-tasks-work-on-hidden-copies.md).
+[0038](../adr/0038-herder-memory.md), [0043](../adr/0043-tasks-work-on-hidden-copies.md),
+[0122](../adr/0122-read-only-codex-handoff.md).
+
+## Read a Codex session in desktop chat
+
+The Codex control in desktop chat opens a read-only session picker. Allow one visible
+thread at a time. Show recent visible text, current progress and earlier pages. Only
+explicit questions use a model. A transfer creates a pending text task from the
+reviewed version. The owner sends its run command separately. Watch the live head
+roughly every twelve seconds, manually or with optional paired status notices.
+Disconnect clears selection and stops monitoring. Existing copied plans are independent.
 
 ## 1. Finding the project
 
