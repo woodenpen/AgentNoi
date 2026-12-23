@@ -56,7 +56,21 @@ pnpm noi:desktop
 
 Check that both deliverables cover the two supplied changes. Find the task ID with `/team list`. Use `/team show ID STEP` to read one step's original output and `/team recap ID` to get excerpts in your current reply style.
 
+### DeepSeek with a local key file
+
+Keep a single API key in a file outside the repository, readable only by your account.
+Before launching the desktop host, set `NOI_DEEPSEEK_KEY_FILE` to its absolute path in
+the launch environment. Open **模型**, add the built-in DeepSeek service, leave the key
+field empty and select `deepseek-flash` for the supervisor. A previously saved key takes
+priority. Restart after updating the file. Model calls send context to the provider and
+may incur charges. [DeepSeek API guide](https://api-docs.deepseek.com/)
+
 ### Behavior tree
+
+Open **行为树** in the sidebar. The highlighted branch shows why the selected rule will
+send, wait, defer or retire. **模拟场景** uses sample inputs and sends nothing. Click
+**添加规则** to schedule a reminder or pick an unfinished team for a deadline check or
+a review after delivery. **免打扰** sets local quiet hours. Desktop and chat share the same rules.
 
 Send these commands one at a time in desktop chat or a paired QQ private chat. You can skip onboarding. The rules run locally without a model. Pause before the deadline, wait 30 seconds, then ask why the reminder is still pending.
 
@@ -97,7 +111,7 @@ This connection reads history only. It never posts to Codex, approves actions or
 
 #### QQ private chat
 
-1. Open **设置 → QQ 机器人 · 可选**. For a separate bot, click **扫码绑定** and scan with mobile QQ. To use an existing DeepSeek Harness (DSH) Desktop bot, first pause its QQ plugin or quit DSH. Click **复用 DSH → 已暂停，开始配对**. AgentNoi reads the local DSH credentials on demand. Use separate bots to keep both assistants online at once.
+1. Open **应用连接 → QQ 机器人**. For a separate bot, click **扫码绑定** and scan with mobile QQ. To use an existing DeepSeek Harness (DSH) Desktop bot, first pause its QQ plugin or quit DSH. Click **复用 DSH → 已暂停，开始配对**. AgentNoi reads the local DSH credentials on demand. Use separate bots to keep both assistants online at once.
 2. Within five minutes, **privately message the bot** the complete code shown on the desktop, including `NOI` and the space. Only that QQ account can use the assistant. The bot accepts text in private chats and ignores groups, images and voice messages.
 3. Send `/team list` for team tasks or `status` for the worker board. Choose a supervisor model to chat in natural language. For a question or approval, reply with `选`, the code on the latest card and the option number, separated by spaces.
 

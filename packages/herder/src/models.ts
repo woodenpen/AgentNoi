@@ -123,7 +123,9 @@ export function serviceKey(
   const saved = secrets.get(modelKeyAccount(service.id));
   if (saved !== undefined && saved !== "") return saved;
   if (service.kind === "builtin" && service.provider !== undefined) {
-    return getEnvApiKey(service.provider, env) ?? undefined;
+    return (
+      secrets.builtinKey?.(service.provider) ?? getEnvApiKey(service.provider, env) ?? undefined
+    );
   }
   return undefined;
 }

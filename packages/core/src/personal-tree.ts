@@ -1,12 +1,52 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { inspectRule, isQuiet, type Rule, type Rules } from "./attention-policy.ts";
+import { inspectRule, isQuiet, type Rule, type Rules, treeExamples } from "./attention-policy.ts";
 import type { Timer } from "./clock.ts";
 import type { HerdContext } from "./herd-context.ts";
 import { workStatus } from "./work-plan.ts";
 
 const KEY = "noi.attention.v1";
 const MAX_RULES = 12;
+export type TreeAction =
+  | { op: "pause" | "resume" }
+  | { op: "quiet"; range: string }
+  | { op: "remove"; id: string }
+  | { op: "remind" | "every"; wait: string; note: string }
+  | { op: "after"; team: string; note: string }
+  | { op: "watch"; team: string; wait: string };
+
+export type TreeView = ReturnType<PersonalTree["dashboard"]>;
+
+/** Use the same command handler for both owner surfaces. Never accept a raw command over IPC. */
+function commandFor(action: TreeAction) {
+  const arg = (s: string) => {
+    if (typeof s !== "string" || !/^\S{1,120}$/.test(s)) throw new Error("请检查时间或任务编号。");
+    return s;
+  };
+  const note = (s: string) => {
+    if (typeof s !== "string" || !s.trim() || s.length > 120)
+      throw new Error("请填写 1 到 120 个字符的提醒内容。");
+    return s.trim();
+  };
+  switch (action.op) {
+    case "pause":
+    case "resume":
+      return action.op;
+    case "quiet":
+      return `quiet ${arg(action.range)}`;
+    case "remove":
+      return `remove ${arg(action.id)}`;
+    case "remind":
+    case "every":
+      return [action.op, arg(action.wait), note(action.note)].join(" ");
+    case "after":
+      return ["after", arg(action.team), note(action.note)].join(" ");
+    case "watch":
+      return ["watch", arg(action.team), arg(action.wait)].join(" ");
+    default:
+      throw new Error("未知行为树操作。");
+  }
+}
 const HELP = [
   "/team tree remind 30s 起来活动一下\n/team tree every 45m 休息一下\n/team tree watch 任务ID 20m（受阻或到期未交付时提醒一次）\n/team tree after 任务ID 交付后提醒我验收\n/team tree quiet 23:00-08:00 | off\n/team tree list · why · pause · resume · remove 规则ID",
   "/team tree remind 30s Take a break\n/team tree every 45m Stretch\n/team tree watch TEAM_ID 20m (alert once if blocked or overdue)\n/team tree after TEAM_ID Review the delivery\n/team tree quiet 23:00-08:00 | off\n/team tree list · why · pause · resume · remove RULE_ID",
@@ -63,6 +103,31 @@ export class PersonalTree {
   }
   private load(): Rules {
     return this.ctx.store.getState<Rules>(KEY) ?? { paused: false, rules: [] };
+  }
+  dashboard(action?: TreeAction) {
+    if (!this.active) throw new Error("请在运行中的助手里管理行为树。");
+    if (action) this.command(commandFor(action));
+    const { store, clock } = this.ctx;
+    const state = this.load();
+    const now = clock.now();
+    const title = (goal: string) => store.memory.redact(goal).slice(0, 90);
+    return {
+      paused: state.paused,
+      quiet: state.quiet,
+      muted: isQuiet(state.quiet, now),
+      now: now.getTime(),
+      limit: MAX_RULES,
+      examples: treeExamples(this.en),
+      rules: state.rules.map((rule) => {
+        const { reason, effect, intent } = inspectRule(store, state, rule, now, this.en);
+        const target = rule.kind === "remind" ? undefined : store.workTeams.get(rule.team);
+        return { ...rule, reason, effect, intent, goal: target && title(target.goal) };
+      }),
+      teams: store.workTeams.recent().flatMap((run) => {
+        const status = workStatus(run);
+        return status === "delivered" ? [] : [{ id: run.id, goal: title(run.goal), status }];
+      }),
+    };
   }
   start() {
     this.active = true;

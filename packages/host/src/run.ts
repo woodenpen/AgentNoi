@@ -1,7 +1,7 @@
 // Runs one host with the real Feishu channel and secrets.json, serving the local API.
 
 import { FeishuChannel } from "@agentherd/channel-feishu";
-import { feishuSecrets, secretFile } from "./config.ts";
+import { feishuSecrets, hostSecrets } from "./config.ts";
 import { Host } from "./host.ts";
 import { mcpSocketPath, serveMcp } from "./mcp-socket.ts";
 import { searchPath } from "./profiles.ts";
@@ -32,7 +32,7 @@ export async function runHost(opts: RunHostOptions): Promise<RunningHost> {
     mcpSocket,
     ...(process.env.AGENTHERD_AGENTS ? { agentsDir: process.env.AGENTHERD_AGENTS } : {}),
     memoryJobs: true,
-    secrets: secretFile(opts.home),
+    secrets: hostSecrets(opts.home, process.env),
     createChannel: (locale) =>
       new FeishuChannel({
         locale,

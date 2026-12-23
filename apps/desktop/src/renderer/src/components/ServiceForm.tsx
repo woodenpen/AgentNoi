@@ -173,7 +173,7 @@ function ServiceFields({ draft, allowAdvanced }: { draft: ServiceDraft; allowAdv
         type="password"
         autoComplete="off"
         className={`${inputClass} font-mono`}
-        placeholder={custom ? "sk-…（本地服务可留空）" : "sk-…（留空则使用环境变量）"}
+        placeholder={custom ? "sk-…（本地服务可留空）" : "留空使用已配置的密钥文件或环境变量"}
         value={draft.key}
         onChange={(e) => draft.setKey(e.target.value)}
       />

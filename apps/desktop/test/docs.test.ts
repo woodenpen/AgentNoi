@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -79,13 +79,27 @@ describe("the 文档 page (ADR 0108)", () => {
     writeFileSync(join(root, "a", "d.svg"), '<svg xmlns="http://www.w3.org/2000/svg"/>');
     writeFileSync(join(root, "a", "c.html"), "<p>hi</p>");
     writeFileSync(join(home, "secret.png"), png);
-    symlinkSync(join(home, "secret.png"), join(root, "a", "link.png"));
+    let linked = join(root, "a", "link.png");
+    try {
+      symlinkSync(join(home, "secret.png"), linked);
+    } catch (error) {
+      if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM")
+        throw error;
+      // Ordinary Windows accounts can create a directory junction without symlink privileges.
+      const outside = join(home, "outside");
+      mkdirSync(outside);
+      writeFileSync(join(outside, "secret.png"), png);
+      const junction = join(root, "a", "outside");
+      symlinkSync(outside, junction, "junction");
+      linked = join(junction, "secret.png");
+    }
+    expect(readFileSync(linked)).toEqual(png);
 
     expect(docPicture(join(root, "a", "x.png"), root)).toMatch(/^data:image\/png;base64,/);
     expect(docPicture(join(root, "a", "d.svg"), root)).toMatch(/^data:image\/svg\+xml;base64,/);
     expect(docHtml(join(root, "a", "c.html"), root)).toBe("<p>hi</p>");
     expect(docPicture(join(home, "secret.png"), root)).toBeUndefined();
-    expect(docPicture(join(root, "a", "link.png"), root)).toBeUndefined();
+    expect(docPicture(linked, root)).toBeUndefined();
     expect(docPicture(join(root, "a", "..", "..", "secret.png"), root)).toBeUndefined();
     expect(insideDocs("a/x.png", root)).toBeUndefined();
     expect(docHtml(join(root, "a", "x.png"), root)).toBeUndefined();

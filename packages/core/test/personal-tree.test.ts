@@ -77,10 +77,71 @@ async function setup() {
     store.workTeams.save(run, "test", now, 1000);
     store.workTeams.release(run.id, "test");
   }
-  return { say, channel, alerts, restart, clock, team, update, db: () => store };
+  return {
+    say,
+    channel,
+    alerts,
+    restart,
+    clock,
+    team,
+    update,
+    db: () => store,
+    tree: () => herd.treeView.bind(herd),
+  };
 }
 
 describe("E2E-NOI-TREE", () => {
+  it("shares real timer state between the tree page and the owner command without posting on reads", async () => {
+    const { say, clock, tree, alerts, restart } = await setup();
+    const view = tree();
+    expect(view().examples.blocked.effect).toBe("notify");
+    expect(view().examples.delivered.effect).toBe("retire");
+    expect(view().examples.quiet.effect).toBe("defer");
+    expect(view().examples.running.effect).toBe("wait");
+    expect(view().rules).toEqual([]);
+    const first = view({ op: "remind", wait: "5s", note: "Review notes" }).rules[0];
+    if (!first) throw new Error("Expected the page to create a rule");
+    expect(first.effect).toBe("wait");
+    expect(await say("list")).toContain(first.id);
+    await say("pause");
+    expect(view().rules[0]?.intent).toBe("paused");
+    await restart(8000);
+    expect(() => view()).toThrow();
+    const refreshed = tree();
+    expect(refreshed().paused).toBe(true);
+    expect(alerts()).toEqual([]);
+    expect(refreshed({ op: "resume" }).rules[0]?.effect).toBe("notify");
+    await clock.advance(300);
+    expect(alerts()).toEqual(["Reminder · Review notes"]);
+    expect(refreshed().rules).toHaveLength(0);
+  });
+  it("uses current team status and the same quiet-hour and duplicate checks in the tree page", async () => {
+    const { tree, team, update, say, clock, alerts } = await setup();
+    const view = tree(),
+      run = team();
+    expect(view().teams[0]?.id).toBe(run.id);
+    const watch = { op: "watch" as const, team: run.id, wait: "10m" };
+    expect(view(watch).rules[0]?.intent).toBe("watching");
+    expect(() => view(watch)).toThrow();
+    expect(() => view({ ...watch, wait: "5s invalid" })).toThrow();
+    expect(() => view({ op: "every", wait: "1s", note: "Test" })).toThrow();
+    expect(view({ op: "quiet", range: "23:00-07:00" }).muted).toBe(true);
+    update(run, "blocked");
+    expect(view().rules[0]?.intent).toBe("quiet");
+    await say("quiet off");
+    expect(view().rules[0]?.intent).toBe("blocked");
+    view({ op: "after", team: run.id, note: "Check result" });
+    update(run, "done");
+    expect(view().rules.map((r) => r.effect)).toEqual(["retire", "notify"]);
+    expect(view().teams).toEqual([]);
+    expect(alerts()).toEqual([]);
+    await clock.advance(6000);
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]).toContain("Check result");
+    const pending = view({ op: "every", wait: "10m", note: "Stretch" }).rules[0];
+    if (!pending) throw new Error("Expected a pending repeat");
+    expect(view({ op: "remove", id: pending.id }).rules).toHaveLength(0);
+  });
   it("revisits high-priority conditions, stops on running and falls through on failure", () => {
     const { action, condition, sequence, selector } = behaviors<number, string>();
     const last = vi.fn(action("send"));

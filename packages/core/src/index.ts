@@ -221,6 +221,7 @@ export {
   ownerWords,
   tooLong,
 } from "./owner-text.ts";
+export type { TreeAction, TreeView } from "./personal-tree.ts";
 export type { PipelineContext, PipelineResult } from "./pipeline.ts";
 export { decide, LEAVES_MAC, PR_TURN } from "./pipeline.ts";
 export { briefCommand } from "./reading-brief.ts";

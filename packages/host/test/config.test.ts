@@ -1,10 +1,58 @@
-import { mkdtempSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { serviceKey } from "@agentherd/herder";
 import { describe, expect, it } from "vitest";
-import { configPath, feishuSecrets, secretFile, secretsPath, writeConfig } from "../src/config.ts";
+import {
+  configPath,
+  feishuSecrets,
+  hostSecrets,
+  secretFile,
+  secretsPath,
+  writeConfig,
+} from "../src/config.ts";
 
 describe("secretFile", () => {
+  it("binds a local key file only to the built-in provider without copying it", () => {
+    const home = mkdtempSync(join(tmpdir(), "noi-key-test-"));
+    try {
+      const path = join(home, "external");
+      const marker = ["sk", "synthetic", "testing", "only"].join("-");
+      writeFileSync(path, marker + "\r\n");
+      const env = { NOI_DEEPSEEK_KEY_FILE: path };
+      const secrets = hostSecrets(home, env);
+      const service = {
+        id: "cloud",
+        name: "Model",
+        kind: "builtin" as const,
+        provider: "deepseek",
+        models: ["deepseek-flash"],
+      };
+      expect(env).toEqual({});
+      expect(serviceKey(service, secrets, {})).toBe(marker);
+      expect(serviceKey({ ...service, provider: "other" }, secrets, {})).toBeUndefined();
+      expect(
+        serviceKey(
+          { ...service, kind: "openai-compatible", baseUrl: "https://example.invalid" },
+          secrets,
+          {},
+        ),
+      ).toBeUndefined();
+      expect(serviceKey({ ...service, auth: "subscription" }, secrets, {})).toBeUndefined();
+      expect(secrets.get("model:cloud")).toBeUndefined();
+      expect(JSON.stringify(secrets)).not.toContain(marker);
+      expect(existsSync(secretsPath(home))).toBe(false);
+      expect(existsSync(configPath(home))).toBe(false);
+      for (const file of [home, "relative", join(home, "missing")]) {
+        expect(hostSecrets(home, { NOI_DEEPSEEK_KEY_FILE: file }).builtinKey).toBeUndefined();
+      }
+      writeFileSync(path, marker + "\nextra");
+      expect(hostSecrets(home, { NOI_DEEPSEEK_KEY_FILE: path }).builtinKey).toBeUndefined();
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("keeps secrets in secrets.json with mode 600, apart from config.json", async () => {
     const home = join(mkdtempSync(join(tmpdir(), "ah-")), "home");
     writeConfig(home, { mode: "assist" });

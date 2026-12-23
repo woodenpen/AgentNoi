@@ -44,6 +44,7 @@ export type Mode = HostStatus["mode"];
 export type Page =
   | "chat"
   | "tasks"
+  | "tree"
   | "herders"
   | "memory"
   | "mailbox"

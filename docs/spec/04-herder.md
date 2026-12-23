@@ -352,6 +352,12 @@ Restore the rules after restart. Recheck work after a pause and combine missed r
 Commit the next rule set and any notice in one transaction (ADR 0121). Only a running
 owner host schedules checks. The tree needs no model and never starts work or approves it.
 
+The desktop Behavior tree page reads the same rules through the owner API. It shows
+the winning branch and reason, refreshing while visible. A preview runs the same
+decision function on synthetic inputs without creating a rule or delivering a message.
+The form offers recent unfinished teams and applies the command handler's checks.
+Changing or deleting a reminder never changes the team.
+
 ### Notices
 
 Not every notice rings the owner's phone ([ADR 0061](../adr/0061-small-news-on-the-board.md)).

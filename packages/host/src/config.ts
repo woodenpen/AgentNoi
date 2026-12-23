@@ -1,9 +1,9 @@
 // Host configuration: `<home>/config.json` (no secrets) and `<home>/secrets.json` (App Secret and
 // model keys). Both are mode 600 inside a mode 700 directory.
 
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type { ModelSettings, SecretStore } from "@agentherd/core";
 import type { ModelTiers } from "@agentherd/herder";
 import type { AgentProfile, ChannelBinding, Locale, Mode } from "@agentherd/protocol";
@@ -86,6 +86,24 @@ export function writeConfig(home: string, config: CliConfig): void {
 
 export function secretsPath(home: string): string {
   return join(home, "secrets.json");
+}
+
+/** Consume an optional launch setting before spawning any tools. Do not persist or log the link. */
+export function hostSecrets(home: string, env: NodeJS.ProcessEnv): SecretStore {
+  const store = secretFile(home);
+  const file = env.NOI_DEEPSEEK_KEY_FILE?.trim();
+  delete env.NOI_DEEPSEEK_KEY_FILE;
+  if (!file || !isAbsolute(file)) return store;
+  try {
+    const stat = statSync(file);
+    if (!stat.isFile() || stat.size > 4096) return store;
+    const key = readFileSync(file, "utf8").trim();
+    if (!/^sk-[a-zA-Z0-9_-]{16,256}$/.test(key)) return store;
+    store.builtinKey = (provider) => (provider === "deepseek" ? key : undefined);
+  } catch {
+    // No filesystem errors or paths in host diagnostics. Other model services still work.
+  }
+  return store;
 }
 
 function readSecrets(home: string): Record<string, string> {

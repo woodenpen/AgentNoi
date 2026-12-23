@@ -5,6 +5,7 @@ import {
   Boxes,
   Brain,
   FileText,
+  GitFork,
   Inbox,
   ListTodo,
   Loader2,
@@ -30,12 +31,14 @@ import { MemoryPage } from "./pages/MemoryPage";
 import { ModelsPage } from "./pages/ModelsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
+import { TreePage } from "./pages/TreePage";
 import { isMac } from "./platform";
 import { type Page, startStore, useApp } from "./store";
 
 const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "chat", label: "对话", icon: MessagesSquare },
   { page: "tasks", label: "任务", icon: ListTodo },
+  { page: "tree", label: "行为树", icon: GitFork },
   { page: "herders", label: "主管", icon: Bot },
   { page: "memory", label: "记忆", icon: Brain },
   { page: "mailbox", label: "信箱", icon: Inbox },
@@ -49,6 +52,7 @@ const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
 const HEADERS: Record<Page, { title: string; hint: string }> = {
   chat: { title: "对话", hint: "交代任务、查看进度，或回应主管的提问" },
   tasks: { title: "任务", hint: "Agent 在做什么，哪些在等你" },
+  tree: { title: "行为树", hint: "设置提醒和任务跟进，查看助手在什么情况下会打扰你" },
   herders: {
     title: "主管",
     hint: "主管每一轮因为什么开始、做了哪些事、回了你什么；它不会替你批准任何请求",
@@ -67,11 +71,11 @@ const HEADERS: Record<Page, { title: string; hint: string }> = {
   },
   connections: {
     title: "应用连接",
-    hint: "Agent 能用的账号和资讯来源",
+    hint: "连接 QQ 机器人，管理可用的账号和资讯来源",
   },
   models: { title: "模型", hint: "模型服务、Key 和订阅登录，主管和各档任务用哪个模型" },
   agents: { title: "Agent", hint: "替你干活的编程 Agent；主管开任务时按模型自动挑" },
-  settings: { title: "设置", hint: "QQ、飞书、审批方式、外观、桌宠、电源和数据目录" },
+  settings: { title: "设置", hint: "飞书、审批方式、外观、桌宠、电源和数据目录" },
 };
 
 function Sidebar() {
@@ -91,7 +95,7 @@ function Sidebar() {
           AgentNoi
         </span>
       </div>
-      <nav className="flex flex-col gap-px px-2">
+      <nav className="flex min-h-0 flex-col gap-px overflow-y-auto px-2 [&>button]:shrink-0">
         {NAV.map(({ page: p, label, icon: Icon }) => {
           const active = page === p;
           return (
@@ -161,6 +165,8 @@ function PageBody({ page }: { page: Page }) {
       return <ChatPage />;
     case "tasks":
       return <TasksPage />;
+    case "tree":
+      return <TreePage />;
     case "herders":
       return <HerdersPage />;
     case "memory":

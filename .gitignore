@@ -8,6 +8,9 @@ desktop.ini
 *.log
 .env
 .env.*
+*apikey*.txt
+*api-key*.txt
+secrets.json
 coverage/
 *.tsbuildinfo
 
