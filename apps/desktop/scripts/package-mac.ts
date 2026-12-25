@@ -48,7 +48,7 @@ function plist(key: string, value: string): void {
   run("plutil", ["-replace", key, "-string", value, join(appDir, "Contents", "Info.plist")]);
 }
 
-/** A macOS icon set from the 1024 px PNG. */
+/** A macOS icon set from the shared square PNG. */
 function makeIcns(png: string, icns: string): void {
   const set = join(out, "icon.iconset");
   rmSync(set, { recursive: true, force: true });

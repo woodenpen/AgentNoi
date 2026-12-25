@@ -22,9 +22,8 @@ export interface MenuBarActions {
 }
 
 export interface MenuBarOptions extends MenuBarActions {
-  /** A template image on macOS (black on clear, `…Template.png`), the app icon elsewhere. */
+  /** Full-color PNG shared with the desktop window and the packaged app. */
   icon: string;
-  template: boolean;
 }
 
 /** How long the menu waits for more changes before it is rebuilt. */
@@ -40,8 +39,14 @@ export class MenuBar {
   constructor(opts: MenuBarOptions) {
     this.opts = opts;
     const image = nativeImage.createFromPath(opts.icon);
-    const icon = opts.template ? image : image.resize({ width: 16, height: 16 });
-    if (opts.template) icon.setTemplateImage(true);
+    // Resize from the full artwork at each display scale to keep the small details sharp.
+    const mac = process.platform === "darwin";
+    const icon = nativeImage.createEmpty();
+    for (const scaleFactor of mac ? [1, 2] : [1, 1.25, 1.5, 2, 2.5, 3]) {
+      const size = (mac ? 18 : 16) * scaleFactor;
+      const buffer = image.resize({ width: size, height: size, quality: "best" }).toPNG();
+      icon.addRepresentation({ scaleFactor, buffer });
+    }
     this.tray = new Tray(icon);
     // Windows: a click opens the app, as before; macOS opens the menu.
     if (process.platform === "win32") this.tray.on("click", () => opts.openApp());
