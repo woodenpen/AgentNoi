@@ -11,6 +11,17 @@
 import { randomUUID } from "node:crypto";
 import type { AskView, MessageRef } from "@agentherd/protocol";
 import { rankBrief } from "./brief-ranking.ts";
+import {
+  type CalendarChange,
+  type CalendarRevision,
+  calendarDecision,
+  calendarHistory,
+  describeEntry,
+  policyFor,
+  prepareEntry,
+  recordCalendar,
+  revision,
+} from "./calendar.ts";
 import type { Timer } from "./clock.ts";
 import { GoalFollowups } from "./goal-followups.ts";
 import { type HerdContext, say } from "./herd-context.ts";
@@ -290,6 +301,13 @@ export class Mailbox {
 
   /** The owner (or the Herder, when the owner asked) adds a source. Its first look runs soon. */
   add(input: MailboxSourceInput): MailboxSource {
+    const result = this.insert(input);
+    this.opts.changed?.();
+    if (result.kind !== "timer") this.runSoon(result.id);
+    return result;
+  }
+
+  private insert(input: MailboxSourceInput): MailboxSource {
     if (!(MAILBOX_KINDS as readonly string[]).includes(input.kind)) {
       throw new Error(`kind must be one of ${MAILBOX_KINDS.join(", ")}`);
     }
@@ -329,15 +347,78 @@ export class Mailbox {
       act: source.act,
       ...(timer ? { when: describeWhen(config.when as ScheduleWhen) } : {}),
     });
-    this.opts.changed?.();
-    if (!timer) this.runSoon(source.id);
     return this.store.source(source.id) ?? source;
+  }
+
+  /** The calendar is another view of mailbox timers, never a second timer queue. */
+  calendar() {
+    const { store, clock } = this.ctx;
+    const now = clock.now();
+    const ready = !!this.ctx.herder()?.scheduled;
+    return {
+      ready,
+      events: this.list()
+        .filter((s) => s.kind === "timer")
+        .map((s) => describeEntry(store, s, this.timerState(s.id).nextAt, now, ready)),
+      history: calendarHistory(store),
+    };
+  }
+
+  changeCalendar(change: CalendarChange) {
+    const check = (target: CalendarRevision) => {
+      const source = this.store.source(target.id);
+      if (
+        source?.kind !== "timer" ||
+        revision(source, this.timerState(source.id).nextAt) !== target.version
+      )
+        throw new Error("日程已变化，请关闭编辑窗口后重试。");
+      return source;
+    };
+    if (change.op === "save") {
+      if (!Array.isArray(change.items) || change.items.length < 1 || change.items.length > 6)
+        throw new Error("一次可安排 1 至 6 件事。");
+      const drafts = change.items.map((i) => prepareEntry(this.ctx.store, i, this.ctx.clock.now()));
+      if (change.replace) {
+        const source = check(change.replace);
+        const item = drafts[0];
+        if (!item || drafts.length !== 1) throw new Error("请每次修改一条日程。");
+        const plan = policyFor(source).plan;
+        if (plan && item.config.when.kind === "once") item.config.calendar.plan = plan;
+        this.set(source.id, item);
+      } else {
+        this.ctx.store.commitCalendar(() => {
+          const id = randomUUID();
+          for (const [index, draft] of drafts.entries()) {
+            if (drafts.length > 1 && draft.config.when.kind === "once")
+              draft.config.calendar.plan = { id, step: index + 1 };
+            this.insert(draft);
+          }
+        });
+        this.opts.changed?.();
+      }
+      return;
+    }
+    const source = check(change);
+    if (change.op === "remove") this.remove(source.id);
+    else if (change.op === "pause" || change.op === "resume")
+      this.set(source.id, { paused: change.op === "pause" });
+    else throw new Error("未知日历操作。");
   }
 
   set(id: string, patch: MailboxPatch): MailboxSource {
     const old = this.one(id);
     const timer = old.kind === "timer";
     const config = patch.config === undefined ? old.config : { ...patch.config };
+    if (timer && old.config.calendar && config.calendar === undefined) {
+      config.calendar = old.config.calendar;
+      const saved = old.config.calendar as { guard?: unknown; until?: string };
+      const timing = timerWhen(config);
+      if (
+        (saved.guard || saved.until) &&
+        (timing.kind !== "once" || (saved.until && timing.at >= saved.until.replace("T", " ")))
+      )
+        throw new Error("请在行为树日历中一并调整时间和条件。");
+    }
     let when: ScheduleWhen | undefined;
     if (timer) {
       when = timerWhen(config);
@@ -357,7 +438,11 @@ export class Mailbox {
     };
     const configChanged = JSON.stringify(config) !== JSON.stringify(old.config);
     const restart = configChanged && !timer;
-    if (timer && when !== undefined && !next.paused && (configChanged || old.paused)) {
+    if (
+      timer &&
+      when !== undefined &&
+      (configChanged || (old.paused && !next.paused && when.kind !== "once"))
+    ) {
       // A new time, or back from a pause: the next run is counted from now.
       this.store.keep(id, { ...this.timerState(id), nextAt: this.firstRun(when) });
     }
@@ -418,9 +503,9 @@ export class Mailbox {
 
   /** Looks at a source now (the owner pressed 「现在看一次」); a timer runs now. */
   async runNow(id: string): Promise<number> {
-    const source = this.one(id);
     let count = 0;
     await this.serial(async () => {
+      const source = this.one(id);
       if (source.kind === "timer") {
         await this.fire(source, true);
         count = 1;
@@ -480,10 +565,18 @@ export class Mailbox {
   tick(): Promise<void> {
     return this.serial(async () => {
       const now = this.ctx.clock.now().getTime();
-      for (const source of this.store.sources()) {
+      for (const saved of this.store.sources()) {
+        const source = this.store.source(saved.id);
+        if (!source) continue;
         if (source.paused || !this.due(source, now)) continue;
-        if (source.kind === "timer") await this.fire(source, false);
-        else await this.look(source);
+        if (source.kind === "timer") {
+          try {
+            await this.fire(source, false);
+          } catch {
+            // A rolled-back reminder remains due. Keep checking other timers.
+            this.ctx.store.audit("mailbox.timer-error", { id: source.id });
+          }
+        } else await this.look(source);
       }
       this.deliver();
       this.digest();
@@ -551,55 +644,86 @@ export class Mailbox {
     }
     const next = now_ ? state.nextAt : nextRun(when, at)?.toISOString();
     const herder = this.ctx.herder();
-    const ran = herder?.scheduled !== undefined;
-    const [letter] = this.store.addLetters(
-      source.id,
-      [
-        {
-          id: (now_ ? iso : (state.nextAt ?? iso)).slice(0, 16),
-          title: source.name,
-          body: source.note,
-        },
-      ],
-      iso,
+    const decision = calendarDecision(
+      this.ctx.store,
+      source,
+      state.nextAt,
+      at,
+      !!herder?.scheduled,
+      now_,
     );
-    if (letter !== undefined) {
-      this.store.markSent([letter.id], iso);
-      this.store.file(
-        letter.id,
-        "now",
-        this.ctx.texts.mailboxWhy(ran ? "timer" : "no-herder"),
+    const { plan, guard } = policyFor(source);
+    const ran = decision.intent === "wake";
+    const remind = decision.intent === "notify";
+    if (now_ && !ran && !remind) throw new Error(decision.reason);
+    if (decision.waiting) return;
+    const notice = remind
+      ? { text: this.ctx.store.memory.redact(`提醒 · ${source.name}\n${source.note}`), at }
+      : undefined;
+    this.ctx.store.commitCalendar(() => {
+      recordCalendar(this.ctx.store, {
+        id: source.id,
+        title: this.ctx.store.memory.redact(source.name),
+        at: at.getTime(),
+        ...(plan && !now_ ? { plan } : {}),
+        scheduled: now_ ? at.getTime() : Date.parse(state.nextAt ?? iso),
+        outcome: ran ? "dispatched" : remind ? "reminded" : "skipped",
+        reason: decision.reason,
+      });
+      const [letter] = this.store.addLetters(
+        source.id,
+        [
+          {
+            id: (now_ ? iso : (state.nextAt ?? iso)).slice(0, 16),
+            title: source.name,
+            body: source.note,
+          },
+        ],
         iso,
       );
+      if (letter !== undefined) {
+        this.store.markSent([letter.id], iso);
+        this.store.file(
+          letter.id,
+          "now",
+          ran ? this.ctx.texts.mailboxWhy("timer") : decision.reason,
+          iso,
+        );
+      }
+      if (!now_ && next === undefined) {
+        this.store.removeSource(source.id);
+        this.ctx.store.audit("mailbox.done", { id: source.id });
+      } else {
+        this.store.ranOk(
+          source.id,
+          iso,
+          { ...(next === undefined ? {} : { nextAt: next }), lastAt: iso },
+          [],
+        );
+      }
+    }, notice);
+    this.opts.changed?.();
+    if (notice) {
+      this.ctx.outbox.wake();
+      this.ctx.opts.herderTurnAdded?.();
+      return;
     }
+    if (!ran) {
+      this.ctx.store.audit("mailbox.timer-skipped", { id: source.id, reason: decision.intent });
+      return;
+    }
+    this.ctx.store.audit("mailbox.timer", { id: source.id, due: state.nextAt ?? iso });
     const schedule: Schedule = {
       id: source.id,
       about: source.name,
-      prompt: source.note,
+      prompt: guard ? `${source.note}\n[team ${guard.team} · ${guard.when}]` : source.note,
       when,
       paused: false,
       createdAt: source.createdAt,
       ...(state.nextAt === undefined ? {} : { nextAt: state.nextAt }),
       lastAt: iso,
     };
-    if (!now_ && next === undefined) {
-      this.store.removeSource(source.id);
-      this.ctx.store.audit("mailbox.done", { id: source.id });
-    } else {
-      this.store.ranOk(
-        source.id,
-        iso,
-        { ...(next === undefined ? {} : { nextAt: next }), lastAt: iso },
-        [],
-      );
-    }
-    this.opts.changed?.();
-    if (!ran) {
-      this.ctx.store.audit("mailbox.timer-skipped", { id: source.id, reason: "no Herder" });
-      return;
-    }
-    this.ctx.store.audit("mailbox.timer", { id: source.id, due: state.nextAt ?? iso });
-    herder.scheduled?.(schedule);
+    herder?.scheduled?.(schedule);
   }
 
   /** One look at a source; returns how many new letters it kept. */

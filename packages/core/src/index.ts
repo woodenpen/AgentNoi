@@ -9,6 +9,8 @@ export {
   boardView,
 } from "./board.ts";
 export { readingUrl } from "./brief-ranking.ts";
+export type { CalendarChange, CalendarEntry } from "./calendar.ts";
+export type { CalendarRequest } from "./calendar-plan.ts";
 export type { Clock, Timer } from "./clock.ts";
 export { FakeClock, systemClock } from "./clock.ts";
 export type { Command } from "./commands.ts";

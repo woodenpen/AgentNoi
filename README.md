@@ -23,9 +23,11 @@ Run `pnpm noi:context-demo` to see how a worker recovers a missing detail. Two c
 
 You can also give Noi your own request from the terminal. [First task, model setup and file delivery](docs/quickstart.md)
 
-### Try a reminder without a model
+### Plan ahead and check what happened
 
-Open **行为树** (Behavior tree) in the sidebar. Try the sample scenarios to see when the assistant would interrupt you. Choose **添加规则** (Add rule) to set a 30-second reminder. Keep the app open and check **对话** (Chat) for the result. You can also send `/team tree why` from chat.
+Open **行为树 → 目标排期** to put a goal on the local calendar. Choose **每行一步** to arrange your own steps without a model, or **模型拆解** to draft them with the selected model. Review the times and pick reminders or work for each step. Nothing runs until you confirm. Click any event to see what the tree checked. **执行记录** shows when the assistant sent a reminder, handed work to the supervisor or skipped it.
+
+For a quick test, open **提醒规则**. Choose **添加规则** (Add rule) to set a 30-second reminder. Keep the app open and check **对话** (Chat) for the result. You can also send `/team tree why` from chat.
 
 For active work, use `/team tree watch TEAM_ID 20m`. The assistant points you to a blocked step or checks in if the team misses the deadline. Early delivery cancels the check. [Try the behavior tree, delivery reminders and quiet hours](docs/quickstart.md#behavior-tree)
 

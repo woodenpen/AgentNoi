@@ -4,6 +4,8 @@
 // These types have no runtime imports, so the renderer can import them too.
 
 import type {
+  CalendarEntry,
+  CalendarRequest,
   CustomApi,
   HerderContextItem,
   HerderContextParts,
@@ -43,6 +45,9 @@ import type {
 } from "./codex-api.ts";
 
 export type {
+  CalendarChange,
+  CalendarEntry,
+  CalendarRequest,
   HerderContextItem,
   HerderContextPart,
   HerderContextParts,
@@ -1337,6 +1342,7 @@ export interface HostApi {
   codexSession(input: CodexAction): Promise<CodexView>;
   codexAsk(input: CodexQuestion): Promise<string>;
   codexHandoff(input: CodexRequest): Promise<string>;
+  calendarPlan(input: CalendarRequest): Promise<CalendarEntry[]>;
   treeView(action?: TreeAction): TreeView;
   /** The owner pressed a button on a card in the pet's bubble. */
   petPress(target: string, action: string): Promise<PetView>;
@@ -1481,6 +1487,7 @@ export const HOST_METHODS: readonly HostMethod[] = [
   "codexSession",
   "codexAsk",
   "codexHandoff",
+  "calendarPlan",
   "treeView",
   "petPress",
   "stopTask",

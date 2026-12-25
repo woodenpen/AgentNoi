@@ -205,9 +205,19 @@ before releasing the loader. Then finish the load and check the next request can
 compute a vector. Only one loader should run. See the
 [host test](../../packages/host/test/embedder.test.ts).
 
+### E2E-NOI-CALENDAR — Review future work and recheck it at dispatch
+
+Use [the host with a fake clock](../../packages/core/test/calendar.test.ts) to preview
+a goal. Check that existing entries stay local and no timer exists until confirmation.
+Insert a conflicting entry and reject the stale preview. Check rollback on a failed batch
+and on a failed reminder enqueue. Pause, deliver the team task, then resume. Skip the
+obsolete check and dispatch the review once. Confirm that an expired or unavailable
+action never masquerades as completed work. Inspect the history and the owner command.
+Check weekly projections with [the desktop tests](../../apps/desktop/test/calendar-days.test.ts).
+
 ### E2E-NOI-TREE — Recheck before interrupting the owner
 
-Open the Behavior tree page and switch between the four simulated outcomes. Confirm that
+Open the Behavior tree page, select 提醒规则 and switch between the four simulated outcomes. Confirm that
 no message or rule is written. Add a real reminder, pause from chat, reopen the page,
 resume and verify a single notice. Inspect, then remove a repeat. Confirm that the QQ bot
 is available under Connections and its private commands update this same tree.

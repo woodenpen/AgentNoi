@@ -67,7 +67,17 @@ may incur charges. [DeepSeek API guide](https://api-docs.deepseek.com/)
 
 ### Behavior tree
 
-Open **行为树** in the sidebar. The highlighted branch shows why the selected rule will
+Open **行为树** in the sidebar. The local calendar and Mailbox show the same timers.
+All dates use the computer's clock. External calendars are separate.
+
+1. Choose **目标排期 → 每行一步 → 填入示例**. Select a future window and preview the steps offline. Alternatively, **模型拆解** sends only the goal to the selected supervisor model for two to four steps.
+2. The local scheduler avoids quiet hours and known trigger times. Check the proposal, edit or add steps (up to six). Each defaults to a reminder. Choose **主代理执行** on individual steps to use the supervisor and its approved tools. Confirm to save.
+3. Stages trigger independently. Each must start before the next stage or the end of the window. To wait for a team's delivery, edit a one-time event, select the team and choose **等交付后再执行**. For a deadline check, choose **已交付就跳过**. If delivery happens during quiet hours the check retires silently.
+4. Click an event to inspect its plan and decision. **执行记录** keeps the last 80 decisions. A dispatch means the supervisor received the request. Look in chat or tasks for the outcome. `/team tree why` includes the next 12 calendar entries.
+
+Allow about a minute for a check. The tray app can run with its window closed. After sleep or shutdown the next check re-evaluates the conditions and combines missed repeats into one run. Pause and quiet hours also affect Mailbox timers. Reminders can reach connected channels.
+
+Switch to **提醒规则**. The highlighted branch shows why the selected rule will
 send, wait, defer or retire. **模拟场景** uses sample inputs and sends nothing. Click
 **添加规则** to schedule a reminder or pick an unfinished team for a deadline check or
 a review after delivery. **免打扰** sets local quiet hours. Desktop and chat share the same rules.

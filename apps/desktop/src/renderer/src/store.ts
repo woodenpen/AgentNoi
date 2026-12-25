@@ -114,6 +114,7 @@ const PAGES: readonly Page[] = [
   "herders",
   "memory",
   "mailbox",
+  "tree",
   "docs",
   "connections",
   "agents",

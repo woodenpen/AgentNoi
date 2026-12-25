@@ -52,7 +52,7 @@ const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
 const HEADERS: Record<Page, { title: string; hint: string }> = {
   chat: { title: "对话", hint: "交代任务、查看进度，或回应主管的提问" },
   tasks: { title: "任务", hint: "Agent 在做什么，哪些在等你" },
-  tree: { title: "行为树", hint: "设置提醒和任务跟进，查看助手在什么情况下会打扰你" },
+  tree: { title: "行为树", hint: "安排未来的工作，查看助手何时行动、等待或跳过" },
   herders: {
     title: "主管",
     hint: "主管每一轮因为什么开始、做了哪些事、回了你什么；它不会替你批准任何请求",

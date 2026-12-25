@@ -127,3 +127,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0121](0121-local-behavior-tree.md) | Recheck team state before sending an owner reminder | Accepted in AgentNoi |
 | [0122](0122-read-only-codex-handoff.md) | Follow one Codex thread and transfer a reviewed excerpt to a pending task | Accepted in AgentNoi |
 | [0123](0123-built-in-provider-key-file.md) | Read a built-in provider key from a user-selected local file | Accepted in AgentNoi |
+| [0124](0124-calendar-tree.md) | Plan calendar work and recheck it before dispatch | Accepted in AgentNoi |

@@ -344,19 +344,37 @@ In desktop and paired owner chat, `/team tree` shows opt-in reminder commands.
 a delay. It reports the first observed block or overdue delivery once and retires
 silently on success. `after` takes an unfinished team and a note to send on delivery.
 Deleted teams retire silently. `list` shows IDs, `why` previews decisions, `remove` drops
-a rule. `pause`, `resume` and local `quiet HH:MM-HH:MM` or `quiet off` apply to this
-rule set alone. Durations range from 5 seconds to 365 days, repeats from 1 minute.
+a rule. `pause`, `resume` and local `quiet HH:MM-HH:MM` or `quiet off` apply to reminders
+and mailbox timers. Durations range from 5 seconds to 365 days, repeats from 1 minute.
 Accept at most 12 rules and 120 characters per note.
 
 Restore the rules after restart. Recheck work after a pause and combine missed repeats.
 Commit the next rule set and any notice in one transaction (ADR 0121). Only a running
-owner host schedules checks. The tree needs no model and never starts work or approves it.
+owner host schedules checks. Reminder rules use no model and never start work or approve it.
 
 The desktop Behavior tree page reads the same rules through the owner API. It shows
 the winning branch and reason, refreshing while visible. A preview runs the same
 decision function on synthetic inputs without creating a rule or delivering a message.
 The form offers recent unfinished teams and applies the command handler's checks.
 Changing or deleting a reminder never changes the team.
+
+### Calendar and scheduled decisions
+
+The desktop calendar reads the owner's mailbox timers and projects attention rules with
+a known deadline. Delivery-only rules stay undated. The owner can preview a goal as
+two to four proposed steps from the selected model or enter up to six lines offline.
+Only the redacted goal goes to that model. It cannot choose times, tools or execution mode.
+Use the local clock to place triggers at least ten minutes apart, outside quiet hours.
+Recheck conflicts when the owner confirms. Save the batch atomically. Stages are
+independent, with a common plan ID for review. Each stage expires at the next
+planned time or the end of the window. Edits to a saved timer affect only that timer.
+
+Before dispatching any timer, apply [ADR 0124](../adr/0124-calendar-tree.md).
+Each one-time timer can require delivery or retire when the linked team delivers.
+A reminder writes to the owner's conversation and outbox directly. Work uses the usual
+scheduled turn. Neither path grants new authority. Log the most recent 80 decisions,
+including reminder rules. A dispatch records initiation only. The UI shows the live
+decision path. `/team tree why` also describes the next 12 timers by title.
 
 ### Notices
 
@@ -484,10 +502,10 @@ the same 信箱 ([ADR 0099](../adr/0099-a-mailbox-for-the-herder.md),
   and each letter goes straight to an intake turn (「按你的规则开工（信箱「x」）：…」). The intake
   turn may start a task; only the repository's name picks a project without asking (ADR 0043).
 - **Timers.** `config.when`: `daily` at `HH:MM` (optional `days`, 1 Monday … 7 Sunday), `every`
-  N hours (1–168), or `once` at `YYYY-MM-DD HH:MM`, in the Mac's local time. At its time the
+  N hours (1–168), or `once` at `YYYY-MM-DD HH:MM`, in the host's local time. For eligible work the
   Herder gets a scheduled turn with the timer's sentence as the owner's words: it may answer,
   start a task or reply `[quiet]`; when the timer's words say when to keep quiet (「没有就不用说」), code asks the model once more, with no tools, whether the reply breaks them, and holds it back on a clear QUIET ([ADR 0102](../adr/0102-code-keeps-what-the-prompt-did-not.md)); a scheduled turn cannot change sources or memory. Times missed
-  while AgentHerd was off run once on start; a `once` timer is removed after it ran. 「现在做一次」
+  during downtime are checked once on startup. Remove a one-time timer after dispatch, reminder or retirement. 「现在做一次」
   runs it without moving the next time.
 - **Adding.** 「每天早上 9 点看看 PI-Desktop 有没有新 issue」「导师来邮件提醒我」「有人请我 review
   就问我」: `mailbox_add` (kind, name, note, config, `act`, `trial`), `mailbox_try`,

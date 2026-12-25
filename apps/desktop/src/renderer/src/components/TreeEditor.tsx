@@ -52,7 +52,7 @@ export function TreeEditor({
       <Modal
         title="免打扰时段"
         onClose={close}
-        description="按电脑本地时间生效。时段结束后重新检查，只发送仍然需要的提醒。"
+        description="按本机时间生效。日程和提醒在时段结束后重新判断，已失效的安排将跳过。"
         footer={
           <>
             {view.quiet && (
@@ -68,7 +68,7 @@ export function TreeEditor({
             <Button
               variant="primary"
               disabled={busy || !from || !until || from === until}
-              onClick={() => onSave({ op: "quiet", range: from + "-" + until })}
+              onClick={() => onSave({ op: "quiet", range: `${from}-${until}` })}
             >
               保存时段
             </Button>

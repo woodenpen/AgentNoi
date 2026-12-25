@@ -7,10 +7,25 @@ import {
   configPath,
   feishuSecrets,
   hostSecrets,
+  readConfig,
   secretFile,
   secretsPath,
   writeConfig,
 } from "../src/config.ts";
+
+it("uses the host default for an unknown calendar locale without rewriting the settings", () => {
+  const home = mkdtempSync(join(tmpdir(), "noi-locale-"));
+  try {
+    const raw = JSON.stringify({ locale: "zh", mode: "assist" });
+    writeFileSync(configPath(home), raw);
+    expect(readConfig(home)).toEqual({ mode: "assist" });
+    expect(readFileSync(configPath(home), "utf8")).toBe(raw);
+    writeConfig(home, { locale: "en" });
+    expect(readConfig(home).locale).toBe("en");
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
 
 describe("secretFile", () => {
   it("binds a local key file only to the built-in provider without copying it", () => {
