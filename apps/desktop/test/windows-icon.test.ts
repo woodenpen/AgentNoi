@@ -1,6 +1,7 @@
 // The Windows app icon: an ICO built from the app's own icon.png, so the taskbar, the
 // Start menu and the installer show the same icon as the app.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { icoFromPngs, WINDOWS_ICON_SIZES } from "../scripts/windows-icon.ts";
 
@@ -9,6 +10,14 @@ function png(tag: number, length: number): Buffer {
   const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   return Buffer.concat([signature, Buffer.alloc(length - signature.length, tag)]);
 }
+
+it("ships a square RGBA master large enough for all desktop icon sizes", () => {
+  const icon = readFileSync(new URL("../resources/icon.png", import.meta.url));
+  expect(icon.toString("ascii", 12, 16)).toBe("IHDR");
+  expect(icon.readUInt32BE(16)).toBe(icon.readUInt32BE(20));
+  expect(icon.readUInt32BE(16)).toBeGreaterThanOrEqual(1024);
+  expect(icon[25]).toBe(6);
+});
 
 describe("icoFromPngs", () => {
   it("writes an icon directory with one PNG entry per size, in order", () => {

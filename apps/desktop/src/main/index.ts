@@ -39,8 +39,6 @@ app.setAppUserModelId("io.github.woodenpen.agentnoi");
 app.setAboutPanelOptions({ applicationName: "AgentNoi", copyright: "MIT License" });
 
 const APP_ICON = join(import.meta.dirname, "../../resources/icon.png");
-/** Black on clear, so macOS tints it for a light or dark menu bar (ADR 0079). */
-const MENU_BAR_ICON = join(import.meta.dirname, "../../resources/trayTemplate.png");
 const home = process.env.AGENTHERD_HOME ?? join(homedir(), ".agentherd");
 const sock = socketPath(home);
 
@@ -323,10 +321,8 @@ function createMenuBar(): void {
   ) {
     return;
   }
-  const mac = process.platform === "darwin";
   menuBar = new MenuBar({
-    icon: mac ? MENU_BAR_ICON : APP_ICON,
-    template: mac,
+    icon: APP_ICON,
     openApp: () => openApp(),
     showPet,
     setPet,
