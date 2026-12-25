@@ -109,6 +109,8 @@ function SourceRow({
   const state = sourceState(source);
   const act = actText(source);
   const timer = source.kind === "timer";
+  const reminder =
+    timer && (source.config.calendar as { mode?: string } | undefined)?.mode === "remind";
   const run = async (action: () => Promise<MailboxView | undefined>) => {
     setBusy(true);
     const v = await action();
@@ -137,7 +139,7 @@ function SourceRow({
         </div>
         {source.note !== "" && (
           <div className="mt-0.5 truncate text-ink-2 text-sm" title={source.note}>
-            {timer ? "到点做：" : "给主管的话："}
+            {reminder ? "提醒内容 · " : timer ? "到点做：" : "给主管的话："}
             {source.note}
           </div>
         )}
@@ -150,8 +152,14 @@ function SourceRow({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={timer ? "现在做一次" : "现在看一次"}
-          title={timer ? "现在做一次（下次的时间不变）" : "现在看一次"}
+          aria-label={reminder ? "立即提醒" : timer ? "现在做一次" : "现在看一次"}
+          title={
+            reminder
+              ? "立即提醒（下次的时间不变）"
+              : timer
+                ? "现在做一次（下次的时间不变）"
+                : "现在看一次"
+          }
           disabled={busy || source.paused}
           onClick={() => void run(() => call((h) => h.mailboxRun(source.id)))}
         >
@@ -385,6 +393,8 @@ function SourceDialog({
   const toggleWhat = (w: "issues" | "prs" | "releases" | "assigned" | "reviews") =>
     set({ what: what.includes(w) ? what.filter((x) => x !== w) : [...what, w] });
   const timer = draft.kind === "timer";
+  const reminder =
+    timer && (source?.config.calendar as { mode?: string } | undefined)?.mode === "remind";
   return (
     <Modal
       title={editing ? `改来源「${source.name}」` : "加一个来源"}
@@ -602,10 +612,12 @@ function SourceDialog({
           </>
         )}
         <Field
-          label={timer ? "到点要主管做什么" : "给主管的话"}
+          label={reminder ? "提醒内容" : timer ? "到点要主管做什么" : "给主管的话"}
           hint={
             timer
-              ? "主管每次都会照这句话去做，每次都会用一次模型"
+              ? reminder
+                ? "这条日程只发送提醒。可在行为树里调整执行方式和条件。"
+                : "符合日程条件后，主管会调用模型处理。"
               : "你在意这里的什么，主管每封信都会拿这句话来判断"
           }
         >
@@ -732,7 +744,7 @@ export function MailboxPage() {
     <div className="flex flex-col gap-7">
       <Section
         title="来源"
-        hint={`代码按时去看，第一次只记下已有的，之后只把新的交给主管。主管觉得要紧的马上告诉你，其余的每天 ${view.digestHour} 点汇总一次。定时的事到点交给主管去做。`}
+        hint={`代码按时去看，第一次只记下已有的，之后只把新的交给主管。主管觉得要紧的马上告诉你，其余的每天 ${view.digestHour} 点汇总一次。定时安排同步显示在行为树日历。`}
         actions={
           <Button onClick={() => setAdding(true)}>
             <Plus size={13} />

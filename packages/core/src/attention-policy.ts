@@ -15,6 +15,7 @@ export interface Rules {
 type Facts = {
   rule: Rule;
   team: ReturnType<typeof workStatus> | "missing" | undefined;
+  trace?: { name: string; pass: boolean }[];
   paused: boolean;
   quiet: boolean;
   due: boolean;
@@ -35,51 +36,59 @@ const labels = {
 type Intent = keyof typeof labels;
 const { selector, sequence, condition, action } = behaviors<Facts, Intent>();
 
+function gate(name: string, predicate: (f: Facts) => boolean) {
+  return condition((facts) => {
+    const pass = predicate(facts);
+    facts.trace?.push({ name, pass });
+    return pass;
+  });
+}
+
 // Expired work can be retired in silence. A running guard holds all lower-priority
 // decisions. When it clears we read the team again, including any intervening delivery.
 const policy = selector(
   sequence(
-    condition((f) => f.team === "missing"),
+    gate("关联任务已移除", (f) => f.team === "missing"),
     action("removed"),
   ),
   sequence(
-    condition((f) => f.rule.kind === "watch" && f.team === "delivered"),
+    gate("催办任务已经交付", (f) => f.rule.kind === "watch" && f.team === "delivered"),
     action("finished"),
   ),
   sequence(
-    condition((f) => f.paused),
+    gate("已暂停", (f) => f.paused),
     action("paused", "running"),
   ),
   sequence(
-    condition((f) => f.quiet),
+    gate("处于免打扰时段", (f) => f.quiet),
     action("quiet", "running"),
   ),
   sequence(
-    condition((f) => f.rule.kind === "watch"),
+    gate("需要跟踪进度", (f) => f.rule.kind === "watch"),
     selector(
       sequence(
-        condition((f) => f.team === "blocked"),
+        gate("任务遇到阻塞", (f) => f.team === "blocked"),
         action("blocked"),
       ),
       sequence(
-        condition((f) => f.due),
+        gate("已过截止时间", (f) => f.due),
         action("overdue"),
       ),
       action("watching", "running"),
     ),
   ),
   sequence(
-    condition((f) => f.rule.kind === "after"),
+    gate("需要等交付", (f) => f.rule.kind === "after"),
     selector(
       sequence(
-        condition((f) => f.team === "delivered"),
+        gate("任务已经交付", (f) => f.team === "delivered"),
         action("delivered"),
       ),
       action("waiting", "running"),
     ),
   ),
   sequence(
-    condition((f) => f.due),
+    gate("已到提醒时间", (f) => f.due),
     action("remind"),
   ),
   action("later", "running"),
@@ -95,7 +104,8 @@ export function isQuiet(range: string | undefined, now: Date): boolean {
 
 /** The desktop projection and the scheduler must agree on the winning branch. */
 function decide(facts: Facts, en: boolean) {
-  const result = policy(facts);
+  const trace: { name: string; pass: boolean }[] = [];
+  const result = policy({ ...facts, trace });
   if (!result.intent) throw new Error("Missing attention decision.");
   const intent = result.intent;
   const effect =
@@ -106,7 +116,13 @@ function decide(facts: Facts, en: boolean) {
         : result.status === "success"
           ? "notify"
           : "wait";
-  return { status: result.status, reason: labels[intent][en ? 1 : 0], intent, effect } as const;
+  return {
+    trace,
+    status: result.status,
+    reason: labels[intent][en ? 1 : 0],
+    intent,
+    effect,
+  } as const;
 }
 
 /** Synthetic inputs to the same decision function. Never schedule, store or deliver anything. */

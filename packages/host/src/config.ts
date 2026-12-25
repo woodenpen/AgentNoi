@@ -74,7 +74,12 @@ export function configPath(home: string): string {
 export function readConfig(home: string): CliConfig {
   const path = configPath(home);
   if (!existsSync(path)) return {};
-  return JSON.parse(readFileSync(path, "utf8")) as CliConfig;
+  const config = JSON.parse(readFileSync(path, "utf8")) as CliConfig;
+  // A short locale such as "zh" has no text catalog. Use the normal host default
+  // instead of failing a scheduled turn when it fetches its localized reason.
+  if (config.locale !== undefined && config.locale !== "en" && config.locale !== "zh-CN")
+    delete config.locale;
+  return config;
 }
 
 export function writeConfig(home: string, config: CliConfig): void {

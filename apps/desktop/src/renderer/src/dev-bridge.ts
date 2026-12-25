@@ -892,6 +892,9 @@ function installFakeBridge(): void {
     cancelDingTalkLogin: clearDingTalk,
     disconnectDingTalk: clearDingTalk,
     pet: () => delay(pet),
+    calendarPlan: async () => {
+      throw new Error("请在桌面端安排日程。");
+    },
     treeView: async () => {
       throw new Error("请在桌面端管理行为树。");
     },

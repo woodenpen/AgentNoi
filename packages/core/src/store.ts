@@ -641,7 +641,14 @@ export class Store {
   }
 
   /** Advance a saved rule set and queue its owner notice in the same commit. */
-  advanceWithNotice(key: string, before: unknown, next: unknown, text: string, at: Date): boolean {
+  advanceWithNotice(
+    key: string,
+    before: unknown,
+    next: unknown,
+    text: string,
+    at: Date,
+    onAdvance?: () => void,
+  ): boolean {
     const now = at.toISOString();
     let changed = false;
     this.transaction(() => {
@@ -650,6 +657,7 @@ export class Store {
         .run(JSON.stringify(next), now, key, JSON.stringify(before));
       if (!result.changes) return;
       changed = true;
+      onAdvance?.();
       if (!text) return;
       this.addHerderTurn("herder", text);
       this.addOutbox({
@@ -835,6 +843,23 @@ export class Store {
         this.db.prepare("UPDATE schema_version SET version = ?").run(23);
       }
     }
+  }
+
+  /** Commit a calendar occurrence, its history and any notice together. No model I/O here. */
+  commitCalendar(run: () => void, notice?: { text: string; at: Date }): void {
+    this.transaction(() => {
+      run();
+      if (!notice) return;
+      const stamp = notice.at.toISOString();
+      this.addHerderTurn("herder", notice.text);
+      this.addOutbox({
+        id: randomUUID(),
+        view: { kind: "text", text: notice.text },
+        attempts: 0,
+        nextAt: stamp,
+        createdAt: stamp,
+      });
+    });
   }
 
   private transaction(run: () => void): void {

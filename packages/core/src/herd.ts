@@ -9,6 +9,7 @@ import { DEFAULT_LOCALE, normalizeZcodeProfile, ZCODE_PROFILE } from "@agentherd
 import type { OutboundStep } from "@agentherd/rules";
 import { approveAppCalls, blockDeniedOfficePreflight } from "./app-calls.ts";
 import { Board } from "./board.ts";
+import { type CalendarRequest, draftCalendar } from "./calendar-plan.ts";
 import { type Clock, systemClock } from "./clock.ts";
 import { GitHubWatch } from "./github-watch.ts";
 import { bindGoalSource, GOAL_TARGET } from "./goal-followups.ts";
@@ -471,6 +472,11 @@ export class Herd {
   /** The active relay, if its task is still open. */
   relay(): RelayState | undefined {
     return this.relays.current();
+  }
+
+  calendarPlan(input: CalendarRequest) {
+    this.treeView();
+    return draftCalendar(this.ctx, input, () => this.treeView());
   }
 
   treeView(action?: TreeAction) {

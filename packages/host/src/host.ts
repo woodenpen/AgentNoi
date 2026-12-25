@@ -76,6 +76,7 @@ import type {
   AgentCheck,
   AgentView,
   AppsView,
+  CalendarRequest,
   DanjuanTest,
   DanjuanView,
   DingTalkView,
@@ -1548,6 +1549,10 @@ export class Host implements HostApi {
   }
   codexHandoff(input: CodexRequest) {
     return this.codex().handoff(input);
+  }
+  calendarPlan(input: CalendarRequest) {
+    if (!this.herd) throw new Error("本机助手尚未就绪。");
+    return this.herd.calendarPlan(input);
   }
   treeView(action?: TreeAction) {
     if (!this.herd) throw new Error("本机助手尚未就绪。");

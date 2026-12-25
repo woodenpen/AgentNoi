@@ -1,13 +1,20 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { inspectRule, isQuiet, type Rule, type Rules, treeExamples } from "./attention-policy.ts";
+import {
+  type CalendarChange,
+  type CalendarRecord,
+  ATTENTION_KEY as KEY,
+  recordCalendar,
+} from "./calendar.ts";
+import { checkPlan } from "./calendar-plan.ts";
 import type { Timer } from "./clock.ts";
 import type { HerdContext } from "./herd-context.ts";
 import { workStatus } from "./work-plan.ts";
 
-const KEY = "noi.attention.v1";
 const MAX_RULES = 12;
 export type TreeAction =
+  | { op: "calendar"; change: CalendarChange }
   | { op: "pause" | "resume" }
   | { op: "quiet"; range: string }
   | { op: "remove"; id: string }
@@ -106,22 +113,33 @@ export class PersonalTree {
   }
   dashboard(action?: TreeAction) {
     if (!this.active) throw new Error("请在运行中的助手里管理行为树。");
-    if (action) this.command(commandFor(action));
+    const mailbox = this.ctx.mailbox();
+    if (action?.op === "calendar") {
+      if (!mailbox) throw new Error("请先启动本机信箱。");
+      const change = action.change;
+      if (change.op === "save" && change.fromPlan) checkPlan(this.snapshot(), change.items);
+      mailbox.changeCalendar(change);
+    } else if (action) this.command(commandFor(action));
+    return this.snapshot();
+  }
+  private snapshot() {
+    const mailbox = this.ctx.mailbox();
     const { store, clock } = this.ctx;
     const state = this.load();
     const now = clock.now();
     const title = (goal: string) => store.memory.redact(goal).slice(0, 90);
     return {
       paused: state.paused,
+      calendar: mailbox?.calendar(),
       quiet: state.quiet,
       muted: isQuiet(state.quiet, now),
       now: now.getTime(),
       limit: MAX_RULES,
       examples: treeExamples(this.en),
       rules: state.rules.map((rule) => {
-        const { reason, effect, intent } = inspectRule(store, state, rule, now, this.en);
+        const { reason, effect, intent, trace } = inspectRule(store, state, rule, now, this.en);
         const target = rule.kind === "remind" ? undefined : store.workTeams.get(rule.team);
-        return { ...rule, reason, effect, intent, goal: target && title(target.goal) };
+        return { ...rule, reason, effect, intent, trace, goal: target && title(target.goal) };
       }),
       teams: store.workTeams.recent().flatMap((run) => {
         const status = workStatus(run);
@@ -167,14 +185,23 @@ export class PersonalTree {
         now = clock.now();
       const retained: Rule[] = [],
         notices: string[] = [];
-      let changed = false;
+      const history: CalendarRecord[] = [];
       for (const rule of old.rules) {
         const result = inspectRule(store, old, rule, now, this.en);
         if (result.status !== "success") {
           retained.push(rule);
           continue;
         }
-        changed = true;
+        const title =
+          rule.kind === "watch" ? (store.workTeams.get(rule.team)?.goal ?? rule.team) : rule.note;
+        history.push({
+          id: rule.id,
+          title: store.memory.redact(title).slice(0, 90),
+          scheduled: "due" in rule ? rule.due : now.getTime(),
+          at: now.getTime(),
+          outcome: result.notice ? "reminded" : "skipped",
+          reason: result.reason,
+        });
         if (result.notice) notices.push(result.notice);
         if (rule.kind === "remind" && rule.repeat) {
           const periods = Math.floor((now.getTime() - rule.due) / rule.repeat) + 1;
@@ -185,7 +212,12 @@ export class PersonalTree {
       const text = notices.length
         ? `${this.en ? "Reminder" : "提醒"} · ${notices.join("\n\n")}`
         : "";
-      if (changed && !store.advanceWithNotice(KEY, old, next, store.memory.redact(text), now)) {
+      if (
+        history.length &&
+        !store.advanceWithNotice(KEY, old, next, store.memory.redact(text), now, () => {
+          for (const item of history) recordCalendar(store, item);
+        })
+      ) {
         this.arm(this.load());
         return;
       }
@@ -224,7 +256,25 @@ export class PersonalTree {
     const rest = words.join(" ");
     const help = HELP[en ? 1 : 0];
     if ((!op || op === "help") && !arg) return help;
-    if ((op === "list" || op === "why") && !arg) return this.describe(state, now, op === "why");
+    if ((op === "list" || op === "why") && !arg) {
+      const rules = this.describe(state, now, op === "why");
+      const events = this.ctx.mailbox()?.calendar().events ?? [];
+      if (!events.length) return rules;
+      const rows = events
+        .sort((a, b) => (a.next ?? 0) - (b.next ?? 0))
+        .slice(0, 12)
+        .map((e) =>
+          [
+            e.next ? dueLabel(e.next) : "—",
+            e.title,
+            e.mode === "remind" ? (en ? "Reminder" : "提醒") : en ? "Herder" : "主代理",
+            e.paused ? (en ? "Paused" : "已暂停") : op === "why" ? e.decision.reason : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        );
+      return [rules, en ? "Calendar (next 12)" : "日历（最近 12 项）", ...rows].join("\n");
+    }
     if ((op === "pause" || op === "resume") && !arg) state.paused = op === "pause";
     else if (op === "quiet" && !rest) {
       if (arg === "off") delete state.quiet;
