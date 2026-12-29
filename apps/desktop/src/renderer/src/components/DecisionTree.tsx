@@ -230,9 +230,13 @@ export function DecisionTree({
               关联任务 · {selected.event.teamTitle ?? "已删除"}{" "}
               {selected.event.teamStatus &&
                 " · " +
-                  { delivered: "已交付", blocked: "受阻", planned: "待执行", running: "进行中" }[
-                    selected.event.teamStatus
-                  ]}
+                  {
+                    ready: "待继续",
+                    delivered: "已交付",
+                    blocked: "受阻",
+                    planned: "待执行",
+                    running: "进行中",
+                  }[selected.event.teamStatus]}
             </p>
           )}
           <div className="flex items-center gap-2 font-medium">

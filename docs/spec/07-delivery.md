@@ -119,7 +119,7 @@ Each milestone is split into plans under [`plans/`](../../plans/README.md).
 | E2E-MODEL-PROXY | A model request goes through `HTTPS_PROXY` when the system has one and `NO_PROXY` does not name its host, and stays direct for `api.deepseek.com` by default and for loopback (including `[::1]`); invalid proxy settings produce a safe error without a direct retry ([ADR 0098](../adr/0098-model-requests-follow-the-system-proxy.md)) | M5 | `packages/herder/test/model-fetch.test.ts`, `packages/host/test/proxy.test.ts`, `packages/host/test/probe.test.ts`, `packages/herder/test/logins.test.ts` |
 | E2E-MODEL-FOUND | Model services in Claude Code, CC Switch, Codex, DeepSeek Harness, Pi, OpenCode and environment variables are found without writing or running anything, merged by address and key, shown as small chips with only a key hint, and one is added with its key and listed models when the owner taps it; × puts one away across looks and restarts (a hash, never the key, in the config) and 恢复 brings them back (ADR 0107) | M5 | `packages/host/test/key-finder.test.ts`, `packages/host/test/host.test.ts`, `apps/desktop/test/found-services.test.ts` |
 | E2E-TOOL-CATALOG | One catalog holds every source's tools and every task's `tools/list` is the same fixed set whatever the owner connects; `tool_search` matches names, toolkits and descriptions, names the service that is off when nothing matches, and lists the open connections for an empty query; `tool_show` gives a schema, and a skill whose file changed is refused; the Herder reaches read-only tools (`isReadOnly`) through `tool_call` and gets a tool error, not a card, for anything else; `connection_open` asks the owner on a card and does nothing until a second call without `why`, which starts the same work as 应用连接 and is refused when the owner was not asked first, answers `已经开着了` when open, does nothing on 不用, and cannot close one (ADR 0110) | M2 | `packages/core/test/tool-catalog.test.ts`, `packages/core/test/mcp-gateway.test.ts`, `packages/herder/test/catalog-tools.test.ts`, `packages/core/test/e2e/tool-catalog.e2e.test.ts` |
-| E2E-DOCS | An article an agent writes in `~/.agentherd/docs` shows on the 文档 page with its title, conclusion and body; folders, pins, rename, move and delete change the files and each change is a Git commit; `DOCS_CHECK` names missing pictures and broken blocks with line numbers; main serves pictures and HTML only from inside the folder; the owner edits an article in place, it saves as the owner types and is committed once after the owner stops, and a save never overwrites what an agent wrote meanwhile; a block's handle menu turns the block into another kind (keeping its text), duplicates it, adds a line below it or deletes it; an article an agent finishes is told once in the Herder's conversation with an 打开 item (ADR 0108) | M5 | `packages/host/test/docs.test.ts`, `packages/core/test/e2e/tell.e2e.test.ts`, `apps/desktop/test/docs.test.ts`, `apps/desktop/test/doc-blocks.test.ts` |
+| E2E-DOCS | An article an agent writes in `~/.agentherd/docs` shows on the 文档 page with its title, conclusion and body; folders, pins, rename, move and delete change the files and each change is a Git commit, including nested Unicode names on Windows. Root and hidden item removals are refused; `DOCS_CHECK` names missing pictures and broken blocks with line numbers; main serves pictures and HTML only from inside the folder; the owner edits an article in place, it saves as the owner types and is committed once after the owner stops, and a save never overwrites what an agent wrote meanwhile; a block's handle menu turns the block into another kind (keeping its text), duplicates it, adds a line below it or deletes it; an article an agent finishes is told once in the Herder's conversation with an 打开 item (ADR 0108) | M5 | `packages/host/test/docs.test.ts`, `packages/core/test/e2e/tell.e2e.test.ts`, `apps/desktop/test/docs.test.ts`, `apps/desktop/test/doc-blocks.test.ts` |
 | E2E-AGENT-OWN-MODELS | An agent with its own sign-in and models (Antigravity, DeepSeek Harness) starts with an empty model list and no model env; a model the owner names is set in its session (matched to the agent's model ids) and shown on the task; Antigravity is found in `~/.local/bin` and runs with settings that ask first (ADR 0104); DeepSeek Harness is found from the installed app before `PATH` and runs read-only (ADR 0106) | M2 | `packages/core/test/e2e/model.e2e.test.ts`, `packages/host/test/agents.test.ts`, `packages/acp-client/test/connection.test.ts`, `packages/acp-client/test/mapping.test.ts` |
 | E2E-AGENT-ZCODE-PREPARE | New, loaded and replacement sessions confirm `build` within one timeout before any work, including queued follow-ups, replay and summaries. Mode or minimum stable bridge version cannot be overridden. Disagreement, timeout or exit prevents dispatch. Drift starts shutdown before approval cards are updated. Session lifecycle operations are serialized; MCP initialization and listing remain available during setup, but calls are refused until ready. A named model must be confirmed as effective, including on recovery; an unconfirmed model prevents dispatch. (ADR 0112) | M2 | `packages/core/test/e2e/prepare.e2e.test.ts`, `packages/acp-client/test/connection.test.ts`, `packages/host/test/agents.test.ts` |
 | E2E-AGENT-ZCODE-ACCOUNT | A fresh explicit owner request authorizes only the owner's complete work text and model, once. Only the matching answer to AgentHerd's dedicated ZCode folder card carries that grant to the selected directory; a generic question cannot. Herder follow-ups carry the full fresh owner message naming one saved task by title, full ID or eight-character ID. Tool arguments and non-owner triggers cannot grant authority. Ordinary tasks never fall back to ZCode, and an unavailable saved ZCode task stops without substituting another agent. (ADR 0112) | M2 | `packages/herder/test/tools.test.ts`, `packages/core/test/e2e/prepare.e2e.test.ts` |
@@ -215,6 +215,52 @@ and on a failed reminder enqueue. Pause, deliver the team task, then resume. Ski
 obsolete check and dispatch the review once. Confirm that an expired or unavailable
 action never masquerades as completed work. Inspect the history and the owner command.
 Check weekly projections with [the desktop tests](../../apps/desktop/test/calendar-days.test.ts).
+
+### E2E-NOI-FUTURE — Maintain a delegated goal
+
+Use [a synthetic team and a local clock](../../packages/core/test/future-plans.test.ts).
+Delegate an agenda. Avoid an existing appointment without passing it to the model.
+Restart, resume the draft and deliver once. Check that an unchanged team costs no
+further calls and that a delivery wakes a waiting plan. Pin a time, add a note,
+pause and enter quiet hours. Verify that stale actions and in-flight replies cannot
+override a newer decision. Check the deadline, missing model, invalid output,
+questions, stop, both limits and the local day change. Verify [owner-only
+delegation](../../packages/herder/test/future-plan.test.ts) and the
+[weekly projection](../../apps/desktop/test/calendar-days.test.ts).
+
+Check that quiet hours, reminders and another plan affect a proposed review. Preview it without writes. Reject a stale repair after another event arrives. Restore a first draft that could not be scheduled, extend the deadline and keep the original budget. Compare 512 generated schedules with explicit occurrences in [calendar tests](../../packages/core/test/future-rhythm.test.ts).
+
+### E2E-NOI-BOARD — Inspect, copy and run part of a graph
+
+Build a text plan and a copy. Check that no answer, permission, result or side effect transfers between them. Dispatch to a target only, resume through the join and preserve an unrelated step. Compare desktop, team summary and personal recap. Test stale versions, interrupted calls, text-only controls and evidence ranges in [board tests](../../packages/core/test/work-board.test.ts), [layout tests](../../apps/desktop/test/work-layout.test.ts) and [designer tests](../../apps/desktop/test/work-designer.test.ts).
+
+### E2E-NOI-DIRECTORY — Find an older task and its open requests
+
+Create more than twenty teams, page across a concurrent insert and match by ID or normalized goal. Answer a single question. Check the local count after a separate connection edits the database. Confirm the count projection has no content. Stop one planning request and reject a late result from the provider. See [board tests](../../packages/core/test/work-board.test.ts), [host tests](../../packages/host/test/host.test.ts) and [review tests](../../packages/core/test/work-review.test.ts).
+
+### E2E-NOI-REVIEW — Confirm a draft or correct a delivery
+
+Hold one text step for review and run a parallel branch. Reopen the database. Confirm a changed draft and assert that an existing delivery gate sees only the approved text. Reject stale approvals, plain answers and retries. Check both actual readers and unread siblings after editing a source. See [review tests](../../packages/core/test/work-review.test.ts).
+
+### E2E-NOI-QUESTIONS — Continue the correct branch after a restart
+
+Block two independent workers for facts. Restart, answer one code and explicitly continue. The other branch must still wait. Verify redaction, code retirement, full-width punctuation, invalid model replies and no tool activation in [question tests](../../packages/core/test/work-questions.test.ts).
+
+### E2E-NOI-GATE — Follow a delivery without polling a model
+
+Use [future plan tests](../../packages/core/test/future-plans.test.ts) to wait across a restart for one named delivery. Verify zero pre-delivery calls, isolation from sibling changes, pinned times, quiet hours and withdrawal of old questions. Replay the [offline demonstration](../../scripts/noi-collab-demo.ts). Change a source, rerun three of five steps and compare the full resulting package to a fresh run.
+
+### E2E-NOI-RECOMPUTE — Compare every output with a clean execution
+
+Use the [offline scheduling suite](../../scripts/noi-schedule-eval.ts) to generate 64 graphs and perturb one numeric input per graph. Check affected steps against an independent calculation, compare full and selective execution, and repeat under tight per-round budgets in a separate store. Every output, read count and call count in the bounded replay must match the original selective pass. See the [reference run](../coordination-evaluation.md).
+
+### E2E-NOI-TIMING — Prefer a confirmed hour
+
+Update three distinct plans on at least two target dates. Verify that a chat-generated edit has no vote and a repeated plan has only one. Apply the suggestion, restart, turn collection off, and reset the hour. Confirm automatic reviews move around appointments while owner pins stay fixed. Exercise the [timing rules](../../packages/core/test/future-rhythm.test.ts) and [calendar integration](../../packages/core/test/future-plans.test.ts).
+
+### E2E-NOI-BUDGET — Continue under a hard call cap
+
+Run with one call per round. Stop after a lookup, then resume generation without another selection. Repeat with changed evidence and concurrently failing workers. Verify usage by round in [budget tests](../../packages/core/test/work-budget.test.ts).
 
 ### E2E-NOI-TREE — Recheck before interrupting the owner
 

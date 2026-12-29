@@ -11,7 +11,24 @@ import {
 const now = new Date(2026, 9, 5, 8).getTime();
 const hour = 3600000;
 const view = (events: Partial<EventRow>[], rules: TreeView["rules"] = []) =>
-  ({ calendar: { events, history: [], ready: true }, now, rules }) as TreeView;
+  ({
+    calendar: { events, history: [], ready: true, future: { plans: [], spent: 0, limit: 12 } },
+    now,
+    rules,
+  }) as TreeView;
+it("moves a delegated review without duplicating it and removes it while waiting for a reply", () => {
+  const calendar = view([]);
+  const future = calendar.calendar?.future;
+  if (!future) throw Error("missing calendar");
+  const plan = { id: "review", nextAt: now + hour } as (typeof future.plans)[number];
+  future.plans.push(plan);
+  expect(agenda(calendar, now)).toEqual([{ future: plan, at: plan.nextAt }]);
+  plan.nextAt = now + 25 * hour;
+  expect(agenda(calendar, now)).toEqual([]);
+  expect(agenda(calendar, day(now, 1))).toHaveLength(1);
+  plan.nextAt = undefined;
+  expect(agenda(calendar, day(now, 1))).toHaveLength(0);
+});
 it("projects selected weekdays from the real next occurrence, with local dates", () => {
   const calendar = view([{ when: { kind: "daily", at: "09:00", days: [1, 5] }, next: now + hour }]);
   expect(agenda(calendar, now).map((s) => stamp(s.at))).toEqual(["2026-10-05T09:00"]);

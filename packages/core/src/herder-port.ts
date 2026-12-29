@@ -123,6 +123,9 @@ export interface HerderPlugins {
 }
 
 export interface HerderHost {
+  futurePlan?(
+    request: import("./future-policy.ts").FutureChange | { op: "list"; id?: string },
+  ): string;
   planWork?(definition: import("./work-plan.ts").WorkDefinition): string;
   readWork?(id?: string, key?: string): string;
   recapWork?(id: string, signal?: AbortSignal): Promise<string>;

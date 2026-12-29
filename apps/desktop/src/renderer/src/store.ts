@@ -45,6 +45,7 @@ export type Page =
   | "chat"
   | "tasks"
   | "tree"
+  | "teams"
   | "herders"
   | "memory"
   | "mailbox"
@@ -99,6 +100,8 @@ interface AppState {
   toasts: Toast[];
   /** A task the pet asked to show; the tasks page opens it and clears this (ADR 0072). */
   openTask: string | undefined;
+  openTeam: { id: string; key?: string } | undefined;
+  openPlan: string | undefined;
   /** Shows a page. It also closes the first run, without marking it done. */
   setPage(page: Page): void;
   openFirstRun(): void;
@@ -115,6 +118,7 @@ const PAGES: readonly Page[] = [
   "memory",
   "mailbox",
   "tree",
+  "teams",
   "docs",
   "connections",
   "agents",
@@ -168,6 +172,8 @@ export const useApp = create<AppState>()((set, get) => ({
   firstRun: window.location.hash === "#onboarding",
   toasts: [],
   openTask: undefined,
+  openTeam: undefined,
+  openPlan: undefined,
   setPage: (page) => set({ page, firstRun: false }),
   openFirstRun: () => set({ firstRun: true }),
   finishFirstRun: () => {

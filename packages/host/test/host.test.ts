@@ -126,6 +126,51 @@ describe("Host", () => {
     expect(t.host.tasks()).toEqual({ tasks: [], items: [] });
   });
 
+  it("E2E-NOI-DIRECTORY: exposes only a count of owner inputs on the existing tasks poll", async () => {
+    const { host } = makeHost();
+    await host.start();
+    const herd = (host as unknown as { herd: Herd }).herd;
+    const teams = herd.store.workTeams;
+    const id = "waiting";
+    teams.create({
+      id,
+      createdAt: new Date().toISOString(),
+      goal: "Hidden draft goal",
+      context: "",
+      steps: [
+        {
+          key: "ask",
+          needs: [],
+          state: "blocked",
+          task: "Step",
+          deliverable: "Brief",
+          mode: "text",
+          attempts: 0,
+          questionId: "ta3214321",
+          problem: "Hidden question",
+        },
+        {
+          key: "review",
+          needs: [],
+          state: "blocked",
+          task: "Other",
+          deliverable: "Draft",
+          mode: "text",
+          attempts: 1,
+          requireReview: true,
+          review: {
+            id: "example",
+            output: "Private draft",
+            handoff: { facts: ["Private draft"], open: [], revision: 0 },
+          },
+        },
+      ],
+    });
+    expect(host.tasks()).toEqual({ tasks: [], items: [], teamPending: 2 });
+    expect(teams.forget(id, Date.now())).toBe(true);
+    expect(host.tasks()).toEqual({ tasks: [], items: [] });
+  });
+
   it("E2E-NOI-DESKTOP: local work and memory survive pairing and unlinking the bot", async () => {
     const t = makeHost();
     await t.host.start();

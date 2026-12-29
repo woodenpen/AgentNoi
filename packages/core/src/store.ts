@@ -18,7 +18,7 @@ import { HERDER_REQUESTS_READ_MAX, HerderStore } from "./herder-store.ts";
 import { MailboxStore, moveWatchesIntoMailbox } from "./mailbox-store.ts";
 import { ftsQuery, MEMORY_TABLES_SQL, MemoryStore } from "./memory-store.ts";
 import { ResearchTeamStore, TEAM_TABLE_SQL } from "./research-team-store.ts";
-import { RunStore, runTableSql } from "./run-store.ts";
+import { runTableSql } from "./run-store.ts";
 import {
   type AuditRow,
   type DecisionRow,
@@ -56,7 +56,7 @@ import {
   TRANSCRIPT_TABLE_SQL,
 } from "./store-schema.ts";
 import type { Task } from "./tasks.ts";
-import type { WorkRun } from "./work-plan.ts";
+import { WorkTeamStore } from "./work-directory.ts";
 import type { TaskWorkspace } from "./workspace.ts";
 
 export type { AuditRow, DecisionRow, SessionRow, StoredItem } from "./store-rows.ts";
@@ -91,7 +91,7 @@ export class Store {
   /** The Herder's mailbox (ADR 0099). */
   readonly mailbox: MailboxStore;
   readonly researchTeams: ResearchTeamStore;
-  readonly workTeams: RunStore<WorkRun>;
+  readonly workTeams: WorkTeamStore;
   readonly goalWatches: GoalWatchStore;
 
   private readonly stmtUpsertSession: StatementSync;
@@ -138,7 +138,7 @@ export class Store {
     this.herder = new HerderStore(this.db);
     this.mailbox = new MailboxStore(this.db);
     this.researchTeams = new ResearchTeamStore(this.db);
-    this.workTeams = new RunStore(this.db, "noi_work_teams");
+    this.workTeams = new WorkTeamStore(this.db);
     this.goalWatches = new GoalWatchStore(this.db);
     this.stmtUpsertSession = this.db.prepare(
       "INSERT OR REPLACE INTO sessions(id, profile_id, cwd, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -629,6 +629,25 @@ export class Store {
   getState<T>(key: string): T | undefined {
     const row = this.stmtGetState.get(key);
     return row === undefined ? undefined : (JSON.parse(row.value_json as string) as T);
+  }
+
+  /** Questions outlive the recent-team list. Read only their projection, even for old runs. */
+  openWorkInputs(code?: string) {
+    const query = this.db.prepare(`SELECT t.id, json_extract(t.data_json,'$.goal') AS goal,
+      json_extract(s.value,'$.key') AS step, json_extract(s.value,'$.questionId') AS code,
+      json_extract(s.value,'$.problem') AS question
+      FROM noi_work_teams AS t, json_each(t.data_json,'$.steps') AS s
+      WHERE instr(t.data_json,'"questionId":')>0 AND json_extract(s.value,'$.state')='blocked'
+        AND json_extract(s.value,'$.mode')='text' AND json_extract(s.value,'$.questionId') IS NOT NULL
+        AND (? IS NULL OR json_extract(s.value,'$.questionId')=?)
+      ORDER BY t.created_at DESC, t.rowid DESC, s.key LIMIT 33`);
+    return query.all(code ?? null, code ?? null).map((r) => ({
+      id: String(r.id),
+      step: String(r.step),
+      goal: String(r.goal),
+      question: String(r.question),
+      code: String(r.code),
+    }));
   }
 
   /** Scrub owner-facing or persisted brief text with the same secrets as decision traces. */

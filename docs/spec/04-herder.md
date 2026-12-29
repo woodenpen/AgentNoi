@@ -376,6 +376,37 @@ scheduled turn. Neither path grants new authority. Log the most recent 80 decisi
 including reminder rules. A dispatch records initiation only. The UI shows the live
 decision path. `/team tree why` also describes the next 12 timers by title.
 
+### Team workspace
+
+Follow [ADR 0127](../adr/0127-team-workspace.md) and [ADR 0130](../adr/0130-team-call-limits.md). The owner can build or copy a text graph, inspect one output and its read ranges, launch through one step, and preview which steps a change invalidates. Declared optional sources affect ordering. Only actual reads of them propagate changes. A source is internal when another step lists it as a prerequisite. The board, chat and personal recap agree on final outputs.
+
+Keep required owner inputs local until answered. A hosted text response distinguishes a question from delivery. Save only validated results. A missing input can stop one branch while others run. Limit each text round before issuing calls and retain the owner's settings when resuming. Revalidate the saved assignment and evidence ranges before continuing interrupted generation.
+
+[ADR 0131](../adr/0131-text-review.md) lets the owner require review before a text step first runs. A draft can block its descendants while a sibling finishes. A review is a separate decision from answering a question. Check both draft identity and current team version. An edited delivery gets a fresh local handoff. Clear obsolete downstream drafts along with affected results. Search the full team history by goal or identifier without searching answers or evidence.
+
+### Delegated goals
+
+The owner can delegate a goal and a local deadline from **自主计划** or a fresh
+chat message. Use `future_plan` to list plans before editing by ID and version.
+Ask for a missing deadline. Only attach a team the owner selected. Never delegate
+from an event, scheduled turn, replay or external message. Keep fixed reminders
+and scheduled work independent.
+
+Follow [ADR 0126](../adr/0126-delegated-plans.md). A local selector checks for
+changes before each review. An isolated text call can update the draft, wait for
+team progress, ask once for missing information, or deliver a result. Keep only
+one next check per plan. Display it in the weekly calendar. Owner-selected times
+take priority. A note alone preserves a future time pinned by the owner. Pause
+and stop take effect even during inference. Show the reason for each change,
+the remaining allowance and the live decision in the desktop. Include open
+goals in `/team tree why`.
+
+Under [ADR 0128](../adr/0128-delivery-gates.md), `trigger=delivery` requires an explicit team. An optional step key limits both the wait and the information supplied to the reviewer. If that source changes, retire its open questions and drafts. Keep general owner corrections and closed history. A user pin and quiet hours still gate dispatch. A save hints only at plans bound to that team. Collapse repeated hints per plan, service distinct plans serially and re-read their current deliveries. Unrelated work waits for its own trigger or the next mailbox check.
+
+Recompute flexible checks when calendar constraints change, in earliest deadline order. [ADR 0129](../adr/0129-review-timing.md) defines suggestions from explicit reschedules. Only the owner can accept an hour or change feedback collection.
+
+[ADR 0132](../adr/0132-review-availability.md) keeps pinned conflicts visible while permitting a fresh owner-approved repair. A review without a free slot keeps its draft for calendar reflow. The owner can extend an active plan on desktop without changing the call budget. No preview, repair or extension counts as a timing preference.
+
 ### Notices
 
 Not every notice rings the owner's phone ([ADR 0061](../adr/0061-small-news-on-the-board.md)).

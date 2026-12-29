@@ -17,6 +17,8 @@ export type CalendarPolicy = {
 export type CalendarEntry = CalendarPolicy & { title: string; note: string; when: ScheduleWhen };
 export type CalendarRevision = { id: string; version: string };
 export type CalendarChange =
+  | { op: "timing"; change: import("./future-rhythm.ts").TimingChange }
+  | { op: "future"; change: import("./future-policy.ts").FutureChange }
   | { op: "save"; items: CalendarEntry[]; fromPlan?: boolean; replace?: CalendarRevision }
   | ({ op: "pause" | "resume" | "remove" } & CalendarRevision);
 export type CalendarRecord = {

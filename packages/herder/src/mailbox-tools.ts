@@ -298,6 +298,51 @@ const TOLD = "; tell the owner in one short line what you set up, in their words
 
 export function mailboxTools(host: HerderHost, turn: () => TurnContext): AgentTool[] {
   const tools: unknown[] = [];
+  if (host.futurePlan) {
+    const plan = host.futurePlan;
+    tools.push({
+      name: "future_plan",
+      label: "Maintain a delegated goal",
+      description:
+        "Only for a fresh owner request to keep working or following up over time. Create one bounded self-managed plan with a goal and local deadline. It can draft text, check one linked team, update its own next review and ask the owner. It cannot perform external actions. Use list first to find existing plans and read the version before changing one. Use revise with note to answer its question or at to pin a new time. Use mailbox_add for fixed reminders.",
+      parameters: obj({
+        op: oneOf(["list", "create", "revise", "pause", "resume", "stop", "now"] as const),
+        goal: opt(str({ description: "The owner's goal and constraints. Required on create." })),
+        until: opt(
+          str({
+            description:
+              "Owner's deadline YYYY-MM-DD HH:MM local, within 31 days. Required on create.",
+          }),
+        ),
+        at: opt(
+          str({
+            description:
+              "Optional owner-specified first or revised check, YYYY-MM-DD HH:MM local. Otherwise start now or upon requested delivery.",
+          }),
+        ),
+        team: opt(str({ description: "Only the explicitly linked team run ID." })),
+        trigger: opt(oneOf(["delivery"] as const)),
+        step: opt(
+          str({
+            description:
+              "Create with trigger=delivery to follow up only after the linked team delivers. Optional exact step key waits for and reads only that step. No team execution.",
+          }),
+        ),
+        limit: opt(
+          int({ minimum: 1, maximum: 8, description: "Maximum reviews for this goal. Default 4." }),
+        ),
+        id: opt(str({ description: "Exact plan ID from list." })),
+        version: opt(int({ minimum: 1, description: "Latest version from list for every edit." })),
+        note: opt(str({ description: "Owner's correction or answer, for revise only." })),
+      }),
+      execute: async (_id: string, args: Parameters<typeof plan>[0]) => {
+        const t = turn();
+        if (t.kind !== "owner" || t.resumed || !t.typedText.trim())
+          throw Error("Only a direct owner request can manage future plans");
+        return ok(plan(args));
+      },
+    });
+  }
   if (host.recallResearchTeam) {
     const recall = host.recallResearchTeam;
     tools.push({

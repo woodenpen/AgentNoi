@@ -55,8 +55,12 @@ export class OwnerCommands {
     const ordinary = profiles.filter((p) => !p.ownModels);
     const preferred = ordinary.find((p) => p.id === "pi") ?? ordinary[0];
     const model = ctx.opts.teamModel ?? ctx.opts.researchTeamModel;
+    const planner = ctx.mailbox()?.future;
     const job = personalTeamCommand(ctx.store, input, locale, {
       tree: (command) => this.tree.command(command),
+      ...(planner
+        ? { questions: (code?: string, answer?: string) => planner.questions(code, answer) }
+        : {}),
       ...(model ? { model } : {}),
       profiles: profiles.map((p) => p.id),
       ...(preferred ? { defaultProfile: preferred.id } : {}),

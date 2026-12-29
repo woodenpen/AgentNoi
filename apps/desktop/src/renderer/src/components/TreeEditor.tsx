@@ -10,7 +10,7 @@ const modes = [
   { value: "after", label: "交付后提醒" },
 ] as const;
 type Mode = (typeof modes)[number]["value"];
-const progress = { blocked: "受阻", running: "进行中", planned: "待运行" };
+const progress = { ready: "待继续", blocked: "受阻", running: "进行中", planned: "待运行" };
 const units = { s: "秒", m: "分钟", h: "小时", d: "天" };
 const defaults = {
   remind: { amount: "30", unit: "s", note: "起来活动一下" },

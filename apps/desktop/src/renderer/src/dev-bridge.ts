@@ -895,6 +895,12 @@ function installFakeBridge(): void {
     calendarPlan: async () => {
       throw new Error("请在桌面端安排日程。");
     },
+    workBoard: async () => ({
+      runs: [],
+      selected: undefined,
+      planning: false,
+      directory: undefined,
+    }),
     treeView: async () => {
       throw new Error("请在桌面端管理行为树。");
     },

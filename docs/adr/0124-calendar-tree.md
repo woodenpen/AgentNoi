@@ -48,7 +48,8 @@ The calendar uses local wall time. A running desktop host is required. Missed re
 coalesce. A reminder, the schedule update and its bounded history entry commit in the
 same transaction. Work uses the existing scheduled-turn queue and approval policy.
 A dispatch can still fail after commit, for example on process exit. The history records
-dispatch, never a claim of finished work. The supervisor cannot reschedule itself.
+dispatch, never a claim of finished work. A scheduled turn cannot reschedule itself.
+Owner-delegated goals use a separate [bounded review](0126-delegated-plans.md).
 The last 80 decisions remain local and can include redacted titles of expired events.
 
 See [E2E-NOI-CALENDAR](../spec/07-delivery.md#e2e-noi-calendar--review-future-work-and-recheck-it-at-dispatch).

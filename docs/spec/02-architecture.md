@@ -121,6 +121,14 @@ Rules:
   0072). Later:
   `rule.*`, `export.*`.
 
+### Team and plan controls
+
+The local `workBoard` method projects one selected result, the team graph and recent counts. Owner edits and launches are versioned. A separate launch identifier controls desktop cancellation. The renderer receives no project root or worker configuration. Manual design, step inspection and answer saving require no model. See [ADR 0127](../adr/0127-team-workspace.md).
+
+[ADR 0131](../adr/0131-text-review.md) keeps outstanding work in core. The existing tasks poll returns an optional count. Directory requests return a bounded page of short projections. A selected text draft and its version stay on the owner desktop. Only an explicit decision can release it. Cancel a pending planner by its unique request ID and ignore late completions.
+
+The mailbox clock and local run-store notifications wake the same future planner. Re-read durable team state before and after reviewing it. [ADR 0128](../adr/0128-delivery-gates.md) defines the delivery gate. [ADR 0129](../adr/0129-review-timing.md) defines local calendar preferences.
+
 ## 5. Storage
 
 All state is under `~/.agentherd/` (overridable by `AGENTHERD_HOME`):
@@ -163,6 +171,8 @@ directly with type stripping; there is no build step for packages.
 - The Reviewer calls a model only for items that pass the guard list and rules; the guard
   list and rules cost nothing. The Herder calls its light model only for direct messages,
   ended tasks, watchdog alarms and the digest.
+
+Text workers share a per-round model limit. Reserve each logical call in the saved round before provider I/O. A checkpoint may reuse only verified, versioned ranges from the same current assignment. Keep twelve rounds of counters, independent of the calendar's daily allowance. See [ADR 0130](../adr/0130-team-call-limits.md).
 
 ## 7. Keep running with the lid closed
 

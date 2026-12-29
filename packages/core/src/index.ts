@@ -16,6 +16,7 @@ export { FakeClock, systemClock } from "./clock.ts";
 export type { Command } from "./commands.ts";
 export { parseCommand } from "./commands.ts";
 export { headTail } from "./cut-text.ts";
+export type { FutureChange } from "./future-policy.ts";
 export type { GhRun, GitHubOptions, PrActivity, PrView } from "./github-watch.ts";
 export {
   GITHUB_MAX_WAKES,
@@ -314,4 +315,5 @@ export {
 } from "./waiting.ts";
 export type { Alarm, AlarmReason, WatchdogOptions } from "./watchdog.ts";
 export { MAX_QUIET_MINUTES, REPEAT_LIMIT, WATCHDOG_SECONDS, Watchdog } from "./watchdog.ts";
+export type { WorkBoardAction, WorkBoardView } from "./work-board.ts";
 export { createWorkPlan, type WorkDefinition, type WorkRun } from "./work-plan.ts";

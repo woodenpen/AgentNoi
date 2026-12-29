@@ -193,6 +193,12 @@ Use `status` to get a new board. Proactive delivery depends on QQ's limits. If a
 cannot be sent, the desktop still shows the result. Resuming starts with new deliveries.
 Pause persists until the owner resumes or unlinks. The host keeps running during either action.
 
+### Answer a saved question
+
+The owner's desktop lists open questions and pending text drafts together. Answers address factual questions only. Review a draft in the desktop workspace. A normal chat reply or retry cannot release a draft.
+
+Only the verified owner can use `/team pending` and `/team answer CODE TEXT`. Each code refers to one active question. A team answer stays with its step. The owner can then use `/team resume ID`. A delegated plan can continue within its existing time and call limits. Ignore obsolete codes and refuse ambiguous matches. No answer grants tool approval. See [ADR 0127](../adr/0127-team-workspace.md) and [ADR 0128](../adr/0128-delivery-gates.md).
+
 ## 5. Adding a channel
 
 A new channel is a package `channel-<id>` that implements the interface, plus a setup page

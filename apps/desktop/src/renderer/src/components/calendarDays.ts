@@ -34,7 +34,11 @@ export function recurrence(event: EventRow) {
   return "单次";
 }
 
-type Slot = { at: number } & ({ event: EventRow } | { rule: TreeView["rules"][number] });
+type Slot = { at: number } & (
+  | { event: EventRow }
+  | { rule: TreeView["rules"][number] }
+  | { future: import("./FuturePlans").Plan }
+);
 /** Project occurrences, without creating extra timers. Keep an overdue run visible today. */
 export function agenda(view: TreeView, date: number): Slot[] {
   const from = day(date),
@@ -71,6 +75,9 @@ export function agenda(view: TreeView, date: number): Slot[] {
       const at = d.setHours(hour, minute, 0, 0);
       if (at >= next && at < to) put(at);
     } else repeat(next, when.kind === "every" ? when.hours * 3600000 : 0, put);
+  }
+  for (const p of view.calendar?.future?.plans ?? []) {
+    if (p.nextAt !== undefined) repeat(p.nextAt, 0, (at) => slots.push({ future: p, at }));
   }
   for (const rule of view.rules) {
     if (rule.kind === "after") continue;

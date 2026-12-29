@@ -129,3 +129,10 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0123](0123-built-in-provider-key-file.md) | Read a built-in provider key from a user-selected local file | Accepted in AgentNoi |
 | [0124](0124-calendar-tree.md) | Plan calendar work and recheck it before dispatch | Accepted in AgentNoi |
 | [0125](0125-dedicated-qq-bot.md) | Give AgentNoi its own QQ bot and retire shared logins | Accepted in AgentNoi |
+| [0126](0126-delegated-plans.md) | Let Noi maintain the next step of a delegated goal | Accepted in AgentNoi |
+| [0127](0127-team-workspace.md) | Inspect and resume a team from the desktop | Accepted in AgentNoi |
+| [0128](0128-delivery-gates.md) | Wait locally for an explicit delivery | Accepted in AgentNoi |
+| [0129](0129-review-timing.md) | Offer a local review time preference | Accepted in AgentNoi |
+| [0130](0130-team-call-limits.md) | Share a call limit across text workers | Accepted in AgentNoi |
+| [0131](0131-text-review.md) | Review one delivery before it can be used | Accepted in AgentNoi |
+| [0132](0132-review-availability.md) | Give the owner a checkable alternative for a pinned review | Accepted in AgentNoi |

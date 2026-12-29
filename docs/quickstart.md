@@ -56,6 +56,26 @@ pnpm noi:desktop
 
 Check that both deliverables cover the two supplied changes. Find the task ID with `/team list`. Use `/team show ID STEP` to read one step's original output and `/team recap ID` to get excerpts in your current reply style.
 
+### Team workspace
+
+1. Open **团队协作 → 新建团队任务**. For an offline plan, choose **自定义分工 → 载入示例分工**. Save it with **保存新分工**. This makes a three-step book club plan. Using **生成分工** instead asks your current supervisor to plan a free-form goal.
+2. With a supervisor model selected, choose **运行全部**. One worker can prepare the agenda. The room step asks for a fact before it can start. Use **补充信息** to enter “East wing, second floor, room B307” and save. Click **继续剩余步骤**. A saved team answer never starts work on its own.
+3. Select the invitation. **步骤详情** shows the handoff and final text. **查阅记录** shows any passages a worker requested separately. The model decides whether to request them. **执行记录** shows the last 12 rounds and 80 changes, including the number of evidence decisions and generations.
+4. Select the venue and choose **调整这一步**. Check the impact preview before confirming. If a required answer was invalidated, provide the new room when prompted. Use **只运行到这一步** to stop at a specific deliverable. **复用分工** copies the instructions and dependencies into a new plan. Review them for old details and supply a fresh goal. Previous results, chat replies, model settings and tool access stay with the old team.
+5. For a follow-up, select a step and choose **交付后跟进**. Choose that step or the entire team, request a draft and set a deadline. Inspect the waiting state in **行为树 → 自主计划**. The link takes you back to the team. Run the team separately. Following a delivery will never start the team or send a draft to an outside recipient.
+
+To check a step before handoff, select it before its first run and enable **交付前先给我看**. Find the draft under **待我处理**, adjust it in **核对草稿** and choose **确认交付**. Choose **退回修改** to change instructions and request a new draft. Click **继续剩余步骤** to run the team. A previously delegated follow-up can act on a confirmed result within its original limits.
+
+[View a sample draft waiting for review](images/team-review.png)
+
+You can also select **更正正文** on a delivered text step. Check the affected steps first. Saving replaces the original and clears obsolete downstream results, questions and drafts. The search icon finds older teams by goal or ID. The sidebar count includes team questions, drafts and open questions in delegated plans. **停止拆解** lets you correct a goal during planning. The provider may bill requests already sent.
+
+Use the gauge under the goal to set concurrency (1–4) and a shared per-round call limit (1–60) for this text team. A new round begins when you click Run or Continue. Both evidence decisions and generation attempts count, including failures. Provider retries, planning, follow-ups and tool workers have separate costs. When a round stops at the limit, unchanged evidence can be used in the next round.
+
+In chat, use `/team pending` to find unanswered questions. Send `/team answer CODE YOUR_ANSWER` with the current code. Then `/team resume ID` for a team. A delegated plan can continue automatically within its original limits, unless paused. An answer never approves an external action.
+
+Run `node scripts/noi-collab-demo.ts` from the installed workspace for an offline exercise with scripted responses. It uses a temporary profile, no key and no connected account.
+
 ### DeepSeek with a local key file
 
 Keep a single API key in a file outside the repository, readable only by your account.
@@ -66,6 +86,12 @@ priority. Restart after updating the file. Model calls send context to the provi
 may incur charges. [DeepSeek API guide](https://api-docs.deepseek.com/)
 
 ### Behavior tree
+
+Under **自主计划 → 时间偏好**, set or clear a preferred hour. Local suggestions require at least three distinct plans moved by hand, two target dates and at least 80% agreement in one local hour. The host considers the latest move per plan, up to eight plans over 30 days. Only confirmed preferences affect flexible checks. A preference can delay the first free slot by at most two hours within the same day and must leave at least 30 minutes before the deadline. Fixed times always win.
+
+**Resolve a timing conflict.** If quiet hours end at 08:00 and a reminder is due at 08:00, a 07:20 pin can suggest 08:10. Choose the time and save. For later conflicts, open the notice above the calendar and approve a new time. The host checks it again. Pins are advisory with respect to other events. Quiet hours, delivery gates and call limits still apply.
+
+A flexible review without space keeps the draft until the calendar changes. Choose **延长截止时间** to move an active deadline up to 31 days from now. The existing call allowance stays in effect. Ended plans cannot be extended.
 
 Open **行为树** in the sidebar. The local calendar and Mailbox show the same timers.
 All dates use the computer's clock. External calendars are separate.
@@ -104,6 +130,23 @@ Pause applies only to these rules. On resume, the assistant checks current condi
 With a supervisor model, try `/team plan --text Draft a notice and a supply list for an event`. Copy the unfinished team's ID from `/team list` into the watch and after rules above. Send `/team run TEAM_ID`. On-time delivery triggers just the review reminder. A blocked step produces a link to inspect that step. You still decide whether to retry work or grant approval.
 
 Save up to 12 rules. Use s, m, h or d for delays between 5 seconds and 365 days. Repeats need at least a minute. The host must be awake and running to deliver notices. On restart it rechecks the current state. Quiet hours defer new tree reminders only. QQ can limit proactive sends, so the desktop keeps a record.
+
+#### Let Noi maintain the next step
+
+Open **行为树 → 自主计划 → 委托目标**. Set the deadline two hours from now.
+Try “Draft three items for a 60-minute book club meeting. In 20 minutes check the
+durations and deliver the final agenda.” Choose **开始跟进**. You can also ask in
+chat to keep working on a goal until a deadline.
+
+- Inspect the draft and **计划如何变化**. The calendar shows the next review. Noi
+  looks for a free slot outside quiet hours. A time you set takes priority.
+- Link an existing team to react early to progress. Waiting for a change uses local
+  checks. Answer a question via **补充信息**. Pause, reschedule or stop at any time.
+- Automatic reviews work with text and a summary of the selected team. They cannot
+  run tools. Questions and results go to the conversation and may reach connected
+  owner channels. Keep the local host running.
+- Allow one to eight calls per goal, four by default. All goals share twelve calls
+  per local day. Work ends at the deadline. `/team tree why` includes open goals.
 
 ### Codex sessions
 

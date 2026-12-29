@@ -23,6 +23,7 @@ import {
   revision,
 } from "./calendar.ts";
 import type { Timer } from "./clock.ts";
+import { FuturePlanner } from "./future-plans.ts";
 import { GoalFollowups } from "./goal-followups.ts";
 import { type HerdContext, say } from "./herd-context.ts";
 import {
@@ -242,6 +243,7 @@ function spread(text: string, n: number): number {
 
 export class Mailbox {
   readonly goalFollowups: GoalFollowups;
+  readonly future: FuturePlanner;
   private readonly ctx: HerdContext;
   private readonly opts: MailboxOptions;
   private timer: Timer | undefined;
@@ -251,6 +253,11 @@ export class Mailbox {
 
   constructor(ctx: HerdContext, opts: MailboxOptions) {
     this.goalFollowups = new GoalFollowups(ctx);
+    this.future = new FuturePlanner(
+      ctx,
+      () => this.calendarEvents(),
+      () => opts.changed?.(),
+    );
     this.ctx = ctx;
     this.opts = opts;
   }
@@ -265,6 +272,7 @@ export class Mailbox {
 
   start(): void {
     this.goalFollowups.start();
+    this.future.start();
     this.stopped = false;
     this.schedule(5_000);
   }
@@ -273,6 +281,7 @@ export class Mailbox {
     this.stopped = true;
     this.timer?.cancel();
     this.timer = undefined;
+    await this.future.stop();
     await this.goalFollowups.stop();
     await this.chain;
   }
@@ -302,6 +311,7 @@ export class Mailbox {
   /** The owner (or the Herder, when the owner asked) adds a source. Its first look runs soon. */
   add(input: MailboxSourceInput): MailboxSource {
     const result = this.insert(input);
+    if (result.kind === "timer") this.future.calendarChanged();
     this.opts.changed?.();
     if (result.kind !== "timer") this.runSoon(result.id);
     return result;
@@ -350,21 +360,34 @@ export class Mailbox {
     return this.store.source(source.id) ?? source;
   }
 
-  /** The calendar is another view of mailbox timers, never a second timer queue. */
-  calendar() {
+  private calendarEvents() {
     const { store, clock } = this.ctx;
-    const now = clock.now();
-    const ready = !!this.ctx.herder()?.scheduled;
+    const now = clock.now(),
+      ready = !!this.ctx.herder()?.scheduled;
+    return this.list()
+      .filter((s) => s.kind === "timer")
+      .map((s) => describeEntry(store, s, this.timerState(s.id).nextAt, now, ready));
+  }
+  /** Plans and timer occurrences share the mailbox clock. */
+  calendar() {
+    const events = this.calendarEvents();
     return {
-      ready,
-      events: this.list()
-        .filter((s) => s.kind === "timer")
-        .map((s) => describeEntry(store, s, this.timerState(s.id).nextAt, now, ready)),
-      history: calendarHistory(store),
+      ready: !!this.ctx.herder()?.scheduled,
+      events,
+      future: this.future.view(events),
+      history: calendarHistory(this.ctx.store),
     };
   }
 
   changeCalendar(change: CalendarChange) {
+    if (change.op === "timing") {
+      this.future.timing(change.change);
+      return;
+    }
+    if (change.op === "future") {
+      this.future.change(change.change, "desktop");
+      return;
+    }
     const check = (target: CalendarRevision) => {
       const source = this.store.source(target.id);
       if (
@@ -394,6 +417,7 @@ export class Mailbox {
             this.insert(draft);
           }
         });
+        this.future.calendarChanged();
         this.opts.changed?.();
       }
       return;
@@ -447,6 +471,7 @@ export class Mailbox {
       this.store.keep(id, { ...this.timerState(id), nextAt: this.firstRun(when) });
     }
     this.store.updateSource(next, restart);
+    if (timer) this.future.calendarChanged();
     this.ctx.store.audit("mailbox.change", { id, patch: Object.keys(patch) });
     this.opts.changed?.();
     if (restart && !next.paused) this.runSoon(id);
@@ -457,6 +482,7 @@ export class Mailbox {
     const found = this.find(id);
     const removed = found !== undefined && this.store.removeSource(found.id);
     if (removed) {
+      if (found.kind === "timer") this.future.calendarChanged();
       this.ctx.store.audit("mailbox.remove", { id: found.id });
       this.opts.changed?.();
     }
@@ -580,6 +606,7 @@ export class Mailbox {
       }
       this.deliver();
       this.digest();
+      void this.future.tick();
     }).then(() => this.goalFollowups.tick());
   }
 

@@ -15,6 +15,7 @@ import {
   Settings,
   SquareTerminal,
   WifiOff,
+  Workflow,
 } from "lucide-react";
 import { useEffect } from "react";
 import { Logo } from "./components/Logo";
@@ -31,6 +32,7 @@ import { MemoryPage } from "./pages/MemoryPage";
 import { ModelsPage } from "./pages/ModelsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TasksPage } from "./pages/TasksPage";
+import { TeamsPage } from "./pages/TeamsPage";
 import { TreePage } from "./pages/TreePage";
 import { isMac } from "./platform";
 import { type Page, startStore, useApp } from "./store";
@@ -38,6 +40,7 @@ import { type Page, startStore, useApp } from "./store";
 const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "chat", label: "对话", icon: MessagesSquare },
   { page: "tasks", label: "任务", icon: ListTodo },
+  { page: "teams", label: "团队协作", icon: Workflow },
   { page: "tree", label: "行为树", icon: GitFork },
   { page: "herders", label: "主管", icon: Bot },
   { page: "memory", label: "记忆", icon: Brain },
@@ -52,6 +55,7 @@ const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
 const HEADERS: Record<Page, { title: string; hint: string }> = {
   chat: { title: "对话", hint: "交代任务、查看进度，或回应主管的提问" },
   tasks: { title: "任务", hint: "Agent 在做什么，哪些在等你" },
+  teams: { title: "团队协作", hint: "查看分工、查阅依据和交付结果，按需执行或调整某个分支" },
   tree: { title: "行为树", hint: "安排未来的工作，查看助手何时行动、等待或跳过" },
   herders: {
     title: "主管",
@@ -83,6 +87,7 @@ function Sidebar() {
   const page = useApp((s) => s.page);
   const setPage = useApp((s) => s.setPage);
   const waiting = useApp((s) => s.tasks?.items.length ?? 0);
+  const teamPending = useApp((s) => s.tasks?.teamPending ?? 0);
   const herderOff = useApp((s) => s.status?.herder.on === false);
   return (
     <aside className="relative z-10 flex w-(--ah-sidebar-width) shrink-0 flex-col">
@@ -98,6 +103,7 @@ function Sidebar() {
       <nav className="flex min-h-0 flex-col gap-px overflow-y-auto px-2 [&>button]:shrink-0">
         {NAV.map(({ page: p, label, icon: Icon }) => {
           const active = page === p;
+          const count = p === "tasks" ? waiting : p === "teams" ? teamPending : 0;
           return (
             <button
               key={p}
@@ -105,7 +111,7 @@ function Sidebar() {
               data-nav={p}
               aria-current={active ? "page" : undefined}
               onClick={() => setPage(p)}
-              className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-md ${
+              className={`flex h-8 items-center gap-2 rounded-md px-2 text-left text-md ${
                 active
                   ? "bg-selected font-medium text-ink"
                   : "text-ink-2 hover:bg-hover hover:text-ink"
@@ -116,10 +122,10 @@ function Sidebar() {
                 strokeWidth={1.75}
                 className={active ? "text-accent-text" : "text-ink-muted"}
               />
-              <span className="flex-1">{label}</span>
-              {p === "tasks" && waiting > 0 && (
+              <span className="flex-1 whitespace-nowrap">{label}</span>
+              {count > 0 && (
                 <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning px-1.5 font-semibold text-white text-xs">
-                  {waiting}
+                  {count > 99 ? "99+" : count}
                 </span>
               )}
               {p === "herders" && herderOff && <Dot tone="amber" />}
@@ -165,6 +171,8 @@ function PageBody({ page }: { page: Page }) {
       return <ChatPage />;
     case "tasks":
       return <TasksPage />;
+    case "teams":
+      return <TeamsPage />;
     case "tree":
       return <TreePage />;
     case "herders":
@@ -222,7 +230,9 @@ export function App() {
               <>
                 {/* Both reserve the scrollbar's width, so the title lines up with the content. */}
                 <header className="app-drag flex min-h-[88px] shrink-0 flex-col justify-end overflow-hidden px-8 pb-5 [scrollbar-gutter:stable]">
-                  <div className="mx-auto w-full max-w-[760px]">
+                  <div
+                    className={`mx-auto w-full ${page === "teams" ? "max-w-[1240px]" : "max-w-[760px]"}`}
+                  >
                     <h1 className="font-semibold text-ink text-xl tracking-[-0.2px]">
                       {header.title}
                     </h1>
@@ -231,7 +241,9 @@ export function App() {
                 </header>
                 <ConnectionBanner />
                 <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-10 [scrollbar-gutter:stable]">
-                  <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col">
+                  <div
+                    className={`mx-auto flex min-h-full w-full flex-col ${page === "teams" ? "max-w-[1240px]" : "max-w-[760px]"}`}
+                  >
                     <CurrentPage />
                   </div>
                 </div>

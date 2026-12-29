@@ -142,6 +142,7 @@ import type {
   WecomView,
   WestockTest,
   WestockView,
+  WorkBoardAction,
 } from "./api.ts";
 import {
   DEFAULT_HERDER_WINDOW,
@@ -1553,6 +1554,10 @@ export class Host implements HostApi {
     if (!this.herd) throw new Error("本机助手尚未就绪。");
     return this.herd.calendarPlan(input);
   }
+  async workBoard(action?: WorkBoardAction) {
+    if (!this.herd) throw new Error("本机助手尚未就绪。");
+    return this.herd.workBoard(action);
+  }
   treeView(action?: TreeAction) {
     if (!this.herd) throw new Error("本机助手尚未就绪。");
     return this.herd.treeView(action);
@@ -1594,7 +1599,9 @@ export class Host implements HostApi {
         ...(taskTitle === undefined ? {} : { taskTitle }),
       };
     });
-    return { tasks, items };
+    const teamPending =
+      herd.store.workTeams.waitingCount() + (herd.mailbox?.future.openInputs().length ?? 0);
+    return { tasks, items, ...(teamPending ? { teamPending } : {}) };
   }
 
   transcript(taskId: string): TranscriptView {

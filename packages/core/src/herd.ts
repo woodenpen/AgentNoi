@@ -56,6 +56,7 @@ import { describeWork, listWork } from "./team-command.ts";
 import { type CoreTexts, coreTexts } from "./texts.ts";
 import { WaitWatch } from "./waiting.ts";
 import { Watchdog } from "./watchdog.ts";
+import { WorkBoard, type WorkBoardAction } from "./work-board.ts";
 import type { EvidenceReader } from "./work-context.ts";
 import { createWorkPlan } from "./work-plan.ts";
 import { recapWork } from "./work-recap.ts";
@@ -87,6 +88,7 @@ export class Herd {
   private readonly relays: Relay;
   private readonly runner: TaskRunner;
   private readonly owner: OwnerCommands;
+  private readonly teams: WorkBoard;
   private readonly clock: Clock;
   private readonly texts: CoreTexts;
   private started = false;
@@ -189,6 +191,7 @@ export class Herd {
     this.relays = new Relay(this.ctx);
     this.runner = new TaskRunner(this.ctx, this.relays, this);
     this.owner = new OwnerCommands(this.ctx, this.relays, this);
+    this.teams = new WorkBoard(this.ctx);
     this.registry.onChange((row) => {
       watchdog.waiting(row.id, row.state === "waiting-approval");
       const f = this.ctx.following.get(row.id);
@@ -364,6 +367,10 @@ export class Herd {
       ...(this.mailbox === undefined
         ? {}
         : {
+            futurePlan: (request) =>
+              request.op === "list"
+                ? this.needMailbox().future.describe(request.id)
+                : this.needMailbox().future.change(request),
             mailboxSources: () => this.mailbox?.list() ?? [],
             readResearchBrief: (topic?: string) =>
               readBrief(this.ctx.store, this.opts.locale ?? DEFAULT_LOCALE, topic).text,
@@ -477,6 +484,11 @@ export class Herd {
   calendarPlan(input: CalendarRequest) {
     this.treeView();
     return draftCalendar(this.ctx, input, () => this.treeView());
+  }
+
+  async workBoard(action?: WorkBoardAction) {
+    if (!this.started) throw new Error("请先启动本机助手。");
+    return this.teams.handle(action);
   }
 
   treeView(action?: TreeAction) {
@@ -759,7 +771,7 @@ export class Herd {
     this.runner.stopDispatch();
     this.owner.tree.stop();
     const mailboxStopped = this.mailbox?.stop();
-    await this.owner.stopTeams();
+    await Promise.all([this.owner.stopTeams(), this.teams.stop()]);
     await this.herder?.stop();
     this.board.stop();
     this.ctx.watchdog.stop();

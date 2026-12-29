@@ -12,7 +12,8 @@ import {
   Plus,
   Sparkles,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { useApp } from "../store";
 import { CalendarEditor } from "./CalendarEditor";
 import { CalendarPlan } from "./CalendarPlan";
 import {
@@ -27,11 +28,13 @@ import {
   weekDays,
 } from "./calendarDays";
 import { DecisionTree } from "./DecisionTree";
+import { FuturePlans, planStatus } from "./FuturePlans";
 import { ruleTitle, typeLabel } from "./TreeDiagram";
 import { Badge, Button, Group, IconTile, Section, Segmented } from "./ui";
 
 const tabs = [
   { value: "calendar", label: "日历" },
+  { value: "future", label: "自主计划" },
   { value: "tree", label: "决策树" },
   { value: "history", label: "执行记录" },
   { value: "rules", label: "提醒规则" },
@@ -91,9 +94,13 @@ export function CalendarWorkspace({
   children: ReactNode;
   activateRule: (id?: string) => void;
 }) {
-  const [tab, setTab] = useState<Tab>("calendar");
+  const [tab, setTab] = useState<Tab>(() => (useApp.getState().openPlan ? "future" : "calendar"));
   const [date, setDate] = useState<number>();
   const [focus, setFocus] = useState<string>();
+  const [planFocus, setPlanFocus] = useState<string | undefined>(() => useApp.getState().openPlan);
+  useEffect(() => {
+    useApp.setState({ openPlan: undefined });
+  }, []);
   const [dialog, setDialog] = useState<"new" | "plan" | EventRow>();
   const today = day(view.now);
   const selected = date ?? today;
@@ -101,6 +108,8 @@ export function CalendarWorkspace({
   const calendar = view.calendar;
   if (!calendar) return <>{children}</>;
   const history = calendar.history;
+  const warnings = calendar.future.plans.filter((p) => p.advice).sort((a, b) => a.until - b.until);
+  const firstWarning = warnings[0];
   const days = weekDays.map((name, i) => {
     const at = day(week, i);
     const slots = agenda(view, at);
@@ -110,7 +119,7 @@ export function CalendarWorkspace({
   const current = days.find((d) => d.at === selected) ?? days[0];
   const counts = new Map<string, number>();
   const unique = current.slots.filter((s) => {
-    const id = "event" in s ? s.event.id : s.rule.id;
+    const id = "future" in s ? s.future.id : "event" in s ? s.event.id : s.rule.id;
     const count = counts.get(id) ?? 0;
     counts.set(id, count + 1);
     return !count;
@@ -167,6 +176,9 @@ export function CalendarWorkspace({
           </Button>
         </div>
       </div>
+      {tab === "future" && (
+        <FuturePlans view={view} busy={busy} selected={selected} focus={planFocus} save={save} />
+      )}
       {tab === "rules" && children}
       {tab === "history" && (
         <Section
@@ -189,6 +201,24 @@ export function CalendarWorkspace({
       )}
       {tab === "calendar" && (
         <>
+          {firstWarning && (
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-xl bg-warning-soft px-4 py-3 text-left text-sm text-warning-text hover:brightness-95"
+              onClick={() => {
+                setPlanFocus(firstWarning.id);
+                setTab("future");
+              }}
+            >
+              <CalendarDays size={16} className="shrink-0" />
+              <span className="shrink-0 font-medium">{warnings.length} 项复盘需要核对时间</span>
+              <span className="min-w-0 flex-1 truncate">{firstWarning.goal}</span>
+              <span className="flex shrink-0 items-center gap-1">
+                查看计划
+                <ChevronRight size={14} />
+              </span>
+            </button>
+          )}
           <Group>
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="flex items-center gap-2">
@@ -246,12 +276,12 @@ export function CalendarWorkspace({
                     {new Date(d.at).getDate()}
                   </span>
                   <span className="flex h-2 items-center gap-1">
-                    {d.slots.some((s) => "event" in s && s.event.mode === "work") && (
-                      <span className="size-1.5 rounded-full bg-accent" />
-                    )}
-                    {d.slots.some((s) => "rule" in s || s.event.mode === "remind") && (
-                      <span className="size-1.5 rounded-full bg-warning" />
-                    )}
+                    {d.slots.some(
+                      (s) => "future" in s || ("event" in s && s.event.mode === "work"),
+                    ) && <span className="size-1.5 rounded-full bg-accent" />}
+                    {d.slots.some(
+                      (s) => "rule" in s || ("event" in s && s.event.mode === "remind"),
+                    ) && <span className="size-1.5 rounded-full bg-warning" />}
                     {!!d.records.length && <span className="size-1.5 rounded-full bg-success" />}
                   </span>
                 </button>
@@ -297,6 +327,35 @@ export function CalendarWorkspace({
                   </div>
                 )}
                 {unique.map((slot) => {
+                  if ("future" in slot) {
+                    const p = slot.future;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setPlanFocus(p.id);
+                          setTab("future");
+                        }}
+                        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-hover"
+                      >
+                        <span className="w-11 text-ink-2 tabular-nums">{time(slot.at)}</span>
+                        <IconTile tone="blue">
+                          <Bot size={16} />
+                        </IconTile>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{p.goal}</span>
+                          <span className="mt-1 block truncate text-ink-muted text-sm">
+                            自主计划 · {p.next}
+                          </span>
+                        </span>
+                        <Badge tone={p.advice ? "amber" : p.paused ? "gray" : "blue"}>
+                          {p.advice ? "核对时间" : planStatus(p)}
+                        </Badge>
+                        <ChevronRight size={15} />
+                      </button>
+                    );
+                  }
                   const e = "event" in slot ? slot.event : undefined;
                   const rule = "rule" in slot ? slot.rule : undefined;
                   const id = e?.id ?? rule?.id ?? "";
