@@ -121,11 +121,11 @@ This connection reads history only. It never posts to Codex, approves actions or
 
 #### QQ private chat
 
-1. Open **应用连接 → QQ 机器人**. For a separate bot, click **扫码绑定** and scan with mobile QQ. To use an existing DeepSeek Harness (DSH) Desktop bot, first pause its QQ plugin or quit DSH. Click **复用 DSH → 已暂停，开始配对**. AgentNoi reads the local DSH credentials on demand. Use separate bots to keep both assistants online at once.
+1. Open **应用连接 → QQ 机器人** and use a bot dedicated to AgentNoi. Choose **扫码绑定** to scan with mobile QQ, or **手动填写** to enter its AppID and AppSecret in the desktop form. Keep secrets out of chat. **刷新二维码** replaces a pending scan.
 2. Within five minutes, **privately message the bot** the complete code shown on the desktop, including `NOI` and the space. Only that QQ account can use the assistant. The bot accepts text in private chats and ignores groups, images and voice messages.
 3. Send `/team list` for team tasks or `status` for the worker board. Choose a supervisor model to chat in natural language. For a question or approval, reply with `选`, the code on the latest card and the option number, separated by spaces.
 
-While connected, QQ receives new replies, reports and ordinary decisions. Proactive messages are subject to QQ quotas. The desktop keeps the results. To switch back to DSH, click **暂停接收** before enabling the DSH plugin. The pause survives a restart. **解除绑定** removes AgentNoi's pairing. DSH manages its own credentials.
+While connected, QQ receives new replies, reports and ordinary decisions. Proactive messages are subject to QQ quotas. The desktop keeps the results. **暂停接收** lasts across restarts. **解除绑定** removes the pairing and the saved local secret. Older shared connections are retired automatically. Your other assistant can keep running.
 
 #### Feishu or Lark
 

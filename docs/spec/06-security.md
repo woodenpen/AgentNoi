@@ -31,9 +31,10 @@ may move reviewed excerpts to a supervisor model or a persistent team. The opt-i
 paired notification contains a generic turn status.
 
 - QQ pairing codes stay in the local setup flow and are consumed before the owner inbox.
-  A scan stores the app secret only after sender verification. Unlink removes it. For DSH
-  reuse, the host reads only the configured desktop profile on opt-in and reconnect. The
-  secret stays managed by DSH. A changed app ID requires a new pairing. QQ input has a
+  The host stores a scanned or manually entered app secret only after sender verification.
+  Unlink removes it. Old shared bindings never reconnect. The local host checks the app ID
+  against reserved fingerprints before opening a gateway. It never reads another assistant's
+  login. A changed app ID requires a new pairing. QQ input has a
   distinct source and cannot satisfy an approval reserved for the original paired channel.
 - App Secret, model keys and the owner's Composio API key (`composio`, 09-agent-tools §3) live in
   `<home>/secrets.json`, mode 600 inside the mode 700 `~/.agentherd` (on Windows, user-profile

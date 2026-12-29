@@ -22,7 +22,9 @@ export interface PluginEntry {
 
 export interface CliConfig {
   channel?: ChannelBinding;
-  qqBot?: { source: "scan" | "dsh"; binding: ChannelBinding; paused?: boolean };
+  qqBot?: { source: "scan" | "manual"; binding: ChannelBinding; paused?: boolean };
+  /** Fingerprints of app IDs reserved for other clients. Never import their credentials. */
+  qqReservedApps?: string[];
   mode?: Mode;
   /** Language of channel texts: "zh-CN" (default) or "en". */
   locale?: Locale;

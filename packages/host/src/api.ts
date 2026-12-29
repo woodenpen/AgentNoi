@@ -84,13 +84,19 @@ export interface ChannelStatus {
   error?: string;
 }
 
-export type QQBotAction = "scan" | "dsh" | "cancel" | "pause" | "resume" | "disconnect";
+export type QQBotAction =
+  | "scan"
+  | "cancel"
+  | "pause"
+  | "resume"
+  | "disconnect"
+  | { kind: "manual"; appId: string; appSecret: string };
 
 /** Local setup UI only. The QR and the proof of ownership are never saved. */
 export interface QQBotState {
   phase: "idle" | "scanning" | "connecting" | "pairing" | "connected" | "paused" | "failed";
   bound: boolean;
-  source?: "scan" | "dsh";
+  source?: "scan" | "manual";
   appId?: string;
   qrDataUrl?: string;
   code?: string;

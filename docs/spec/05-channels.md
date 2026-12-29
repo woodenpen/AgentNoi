@@ -181,7 +181,7 @@ goes to the host log. A Markdown image on the web becomes a link.
 
 ## 4. QQ private chat
 
-In Connections → QQ bot, scan with mobile QQ or reuse the desktop DSH bot after pausing its plugin.
+In Connections → QQ bot, pair a dedicated bot with a QR scan or by entering its AppID and AppSecret. Refreshing or canceling invalidates pending callbacks. A reserved app ID cannot open a connection. See [ADR 0125](../adr/0125-dedicated-qq-bot.md).
 The connections summary counts an active QQ link as connected and a failed one as an error.
 The desktop shows a one-time code when the gateway is ready. Send the whole code in
 a private message within five minutes. The channel saves the verified sender for this app.

@@ -367,7 +367,6 @@ export class Host implements HostApi {
     });
     this.qq = new QQLink({
       home: opts.home,
-      userHome: opts.userHome ?? homedir(),
       secrets: opts.secrets,
       changed: (data) => this.emit({ topic: "qqbot", data }),
       ...opts.qq,

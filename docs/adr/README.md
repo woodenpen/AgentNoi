@@ -122,9 +122,10 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0116](0116-team-revisions-and-goal-follow-ups.md) | Follow selected sources for an unfinished goal, show grounded owner questions, route workers per step and revise only affected branches | Accepted in AgentNoi |
 | [0117](0117-owner-recaps-of-team-deliveries.md) | Prepare a personal recap from verified excerpts of the saved terminal outputs | Accepted in AgentNoi |
 | [0118](0118-desktop-owner-channel.md) | Run the owner conversation locally and attach an optional Feishu transport to the running supervisor | Accepted in AgentNoi |
-| [0119](0119-qqbot-owner-chat.md) | Pair QQ private chat with the desktop owner using a scan or an existing DSH bot | Accepted in AgentNoi |
+| [0119](0119-qqbot-owner-chat.md) | Pair QQ private chat with the desktop owner (amended by 0125) | Accepted in AgentNoi |
 | [0120](0120-team-evidence-on-demand.md) | Hand off compact state, retrieve scoped evidence and track its consumers | Accepted in AgentNoi |
 | [0121](0121-local-behavior-tree.md) | Recheck team state before sending an owner reminder | Accepted in AgentNoi |
 | [0122](0122-read-only-codex-handoff.md) | Follow one Codex thread and transfer a reviewed excerpt to a pending task | Accepted in AgentNoi |
 | [0123](0123-built-in-provider-key-file.md) | Read a built-in provider key from a user-selected local file | Accepted in AgentNoi |
 | [0124](0124-calendar-tree.md) | Plan calendar work and recheck it before dispatch | Accepted in AgentNoi |
+| [0125](0125-dedicated-qq-bot.md) | Give AgentNoi its own QQ bot and retire shared logins | Accepted in AgentNoi |

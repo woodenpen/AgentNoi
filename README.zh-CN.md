@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm noi:desktop
 ```
 
-打开「对话」，为主管选择模型，就能交代自己的任务。使用本机模型时，选择「自定义服务」填写地址和模型 ID。想从手机继续对话，可在「应用连接 → QQ 机器人」绑定 QQ，或在「设置」连接飞书。QQ 支持扫码绑定，也可以复用 DeepSeek Harness（DSH）桌面版的机器人。[手机配对步骤](docs/quickstart.zh-CN.md#用手机继续对话可选)
+打开「对话」，为主管选择模型，就能交代自己的任务。使用本机模型时，选择「自定义服务」填写地址和模型 ID。想从手机继续对话，可在「应用连接 → QQ 机器人」绑定 QQ，或在「设置」连接飞书。请为 AgentNoi 单独注册 QQ 机器人，支持手机扫码或手动填写 AppID 和 AppSecret。[手机配对步骤](docs/quickstart.zh-CN.md#用手机继续对话可选)
 
 运行 `pnpm noi:demo` 可以离线演示。程序使用预设计划和文本回复，你会先看到约在周二的邀请，再看到工作代理在临时目录写出的 Markdown 报告，里面有一行 `Total: 70`。接着运行 `pnpm noi:follow-demo` 可以看一次改期。主办方将评审提前到周三，用户确认并恢复执行后，日程重新生成，展签沿用原稿。
 

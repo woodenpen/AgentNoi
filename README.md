@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm noi:desktop
 ```
 
-Choose a supervisor model and open **对话** (Chat). For a local model, select **自定义服务** (Custom service) and enter its endpoint and model ID. To chat from your phone, open **应用连接 → QQ 机器人** (Connections → QQ bot) or **设置 → 飞书** (Settings → Feishu). QQ supports a new QR connection or a bot already configured in DeepSeek Harness (DSH) Desktop. [Pair a phone](docs/quickstart.md#continue-from-your-phone-optional)
+Choose a supervisor model and open **对话** (Chat). For a local model, select **自定义服务** (Custom service) and enter its endpoint and model ID. To chat from your phone, open **应用连接 → QQ 机器人** (Connections → QQ bot) or **设置 → 飞书** (Settings → Feishu). Use a separate QQ bot for AgentNoi. Scan with QQ or enter its AppID and AppSecret on the desktop. [Pair a phone](docs/quickstart.md#continue-from-your-phone-optional)
 
 Run `pnpm noi:demo` for an offline example with a preset plan and text replies. Look for the Tuesday invitation, then `Total: 70` from a Markdown report that a worker wrote in a temporary folder. To see a change of plan, run `pnpm noi:follow-demo`. The organizer moves a review to Wednesday. When the owner confirms and resumes, the schedule runs again and the exhibit label is reused.
 
