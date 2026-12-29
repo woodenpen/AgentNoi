@@ -354,8 +354,11 @@ describe("startAgent with an agent that ignores SIGTERM", () => {
     await expect(startAgent(profile, { cwd: tmpdir() })).rejects.toThrow(/boom/);
     const pid = Number(readFileSync(pidFile, "utf8"));
     expect(alive(pid)).toBe(true);
-    await new Promise((r) => setTimeout(r, CLOSE_GRACE_MS + 500));
-    expect(alive(pid)).toBe(false);
+    // Windows launches taskkill asynchronously after the grace period. Under load
+    // a fixed 500 ms sample can catch that process before it has actually exited.
+    await expect
+      .poll(() => alive(pid), { timeout: CLOSE_GRACE_MS + 3000, interval: 100 })
+      .toBe(false);
   }, 10_000);
 
   it("kills it when the abort signal fires", async () => {
