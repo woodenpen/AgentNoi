@@ -10,12 +10,14 @@ import { execFileSync } from "node:child_process";
 import {
   existsSync,
   type FSWatcher,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   renameSync,
-  rmSync,
+  rmdirSync,
   statSync,
+  unlinkSync,
   watch,
   writeFileSync,
 } from "node:fs";
@@ -203,6 +205,19 @@ export function docProblems(
   if (open !== undefined)
     problems.push({ line: open.line, text: `这里开始的 ${open.mark} 代码块没有收尾` });
   return problems;
+}
+
+// On Windows with Node 24.13 recursive rmSync can report success for a
+// non-ASCII directory without removing it. Use Unicode-aware single entries.
+// An embedded link is removed as a link. Never walk into its target.
+function removeEntry(path: string): void {
+  const info = lstatSync(path);
+  if (!info.isDirectory() || info.isSymbolicLink()) {
+    unlinkSync(path);
+    return;
+  }
+  for (const name of readdirSync(path)) removeEntry(join(path, name));
+  rmdirSync(path);
 }
 
 function systemGit(args: string[], cwd: string): string {
@@ -404,6 +419,7 @@ export class Docs {
 
   /** Renames an article (its title and its file) or a folder. Returns the new id. */
   rename(id: string, name: string): string {
+    this.checkItem(id);
     const clean = name.trim();
     if (clean === "") throw new Error("a name is needed");
     const path = this.dir(id);
@@ -431,6 +447,7 @@ export class Docs {
   }
 
   move(id: string, folder: string): string {
+    this.checkItem(id);
     const path = this.dir(id);
     const to = this.dir(folder);
     if (!existsSync(path)) throw new Error(`no document ${id}`);
@@ -444,10 +461,24 @@ export class Docs {
     return nextId;
   }
 
-  remove(id: string): void {
+  /** Only the canonical ID of a visible library item can be moved or removed. */
+  private checkItem(id: string) {
     const path = this.dir(id);
-    if (!existsSync(path)) throw new Error(`no document ${id}`);
-    this.write(() => rmSync(path, { recursive: true, force: true }), `删除「${titleOf(id)}」`);
+    const parts = relative(this.root, path).split(sep);
+    if (!id || parts.join("/") !== id || parts.some((s) => !s || s.startsWith(".")))
+      throw new Error("Choose a document or folder from the library.");
+    let parent = this.root;
+    for (const part of parts) {
+      parent = join(parent, part);
+      const stat = lstatSync(parent, { throwIfNoEntry: false });
+      if (!stat || stat.isSymbolicLink())
+        throw new Error("Choose an existing document inside the library.");
+    }
+    return path;
+  }
+  remove(id: string): void {
+    const path = this.checkItem(id);
+    this.write(() => removeEntry(path), `删除「${titleOf(id)}」`);
     this.opts.setPinned(this.opts.pinned().filter((p) => p !== id && !p.startsWith(`${id}/`)));
   }
 
