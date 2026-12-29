@@ -1,6 +1,6 @@
 import type { QQBotAction, QQBotState } from "@agentherd/host/api";
 import { Check, Loader2, MessagesSquare, QrCode } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, useApp } from "../store";
 import { Modal } from "./Modal";
 import { Button, Group, IconTile, Row, Section } from "./ui";
@@ -15,10 +15,86 @@ const labels: Record<QQBotState["phase"], string> = {
   failed: "QQ 连接失败",
 };
 
+function ManualSetup({
+  busy,
+  onSubmit,
+  scan,
+}: {
+  busy: boolean;
+  onSubmit: (action: QQBotAction) => void;
+  scan: () => void;
+}) {
+  const id = useRef<HTMLInputElement>(null);
+  const secret = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
+  return (
+    <form
+      className="flex flex-col gap-4 py-4"
+      autoComplete="off"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const appId = id.current?.value.trim() ?? "";
+        const appSecret = secret.current?.value.trim() ?? "";
+        if (!/^\d{1,32}$/.test(appId) || !/^\S{1,512}$/.test(appSecret)) {
+          setError("请填写数字 AppID 和有效的 AppSecret。");
+          return;
+        }
+        if (secret.current) secret.current.value = "";
+        onSubmit({ kind: "manual", appId, appSecret });
+      }}
+    >
+      <p className="text-ink-2 leading-6">
+        请填写为 AgentNoi 单独注册的机器人信息。两个助手同时在线时，请各用一个机器人。
+      </p>
+      <label className="flex flex-col gap-1.5 font-medium text-ink">
+        AppID
+        <input
+          ref={id}
+          required
+          inputMode="numeric"
+          maxLength={32}
+          placeholder="机器人应用 ID"
+          className="h-9 rounded-md border border-line bg-inset px-3 font-mono text-md"
+        />
+      </label>
+      <label className="flex flex-col gap-1.5 font-medium text-ink">
+        AppSecret
+        <input
+          ref={secret}
+          required
+          type="password"
+          maxLength={512}
+          spellCheck={false}
+          autoComplete="new-password"
+          placeholder="机器人密钥"
+          className="h-9 rounded-md border border-line bg-inset px-3 font-mono text-md"
+        />
+      </label>
+      {error && (
+        <p className="text-danger-text text-sm" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="text-ink-muted text-sm">
+        私聊配对成功后才在本机保存密钥。请勿将密钥发送到聊天中。
+      </p>
+      <div className="flex items-center justify-end gap-2">
+        <Button type="button" variant="secondary" disabled={busy} onClick={scan}>
+          <QrCode size={13} />
+          扫码绑定
+        </Button>
+        <Button type="submit" variant="primary" disabled={busy}>
+          连接机器人
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function QQBotSection() {
   const connected = useApp((s) => s.connected);
   const state = useApp((s) => s.qqBot);
-  const [dialog, setDialog] = useState<"dsh" | "setup" | undefined>();
+  const [dialog, setDialog] = useState<"manual" | "setup" | undefined>();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -30,7 +106,7 @@ export function QQBotSection() {
   }, [connected]);
 
   if (!state) return null;
-  const { phase, bound, message, source } = state;
+  const { phase, bound, message } = state;
   const active = phase === "connected";
   const pending = !bound && (phase === "scanning" || phase === "pairing" || phase === "connecting");
 
@@ -40,7 +116,12 @@ export function QQBotSection() {
     setBusy(false);
   }
 
-  function link(action: "scan" | "dsh") {
+  function manual() {
+    if (!bound && dialog === "setup") void change("cancel");
+    setDialog("manual");
+  }
+
+  function link(action: QQBotAction) {
     setDialog("setup");
     void change(action);
   }
@@ -63,8 +144,8 @@ export function QQBotSection() {
           description={
             message ??
             (bound
-              ? `${source === "dsh" ? "DSH 桌面版" : "QQ Bot"} · ${state.appId}`
-              : "发送任务、查看结果，在私聊里回复助手的提问。")
+              ? `QQ Bot · ${state.appId}`
+              : "绑定专属机器人，用 QQ 私聊交代任务、接收结果和回复提问。")
           }
           trailing={
             bound ? (
@@ -88,8 +169,8 @@ export function QQBotSection() {
               </Button>
             ) : (
               <>
-                <Button variant="secondary" disabled={busy} onClick={() => setDialog("dsh")}>
-                  复用 DSH
+                <Button variant="secondary" disabled={busy} onClick={manual}>
+                  手动填写
                 </Button>
                 <Button variant="primary" disabled={busy} onClick={() => link("scan")}>
                   <QrCode size={13} />
@@ -99,49 +180,48 @@ export function QQBotSection() {
             )
           }
         />
-        {bound && source === "dsh" && (
-          <Row
-            description={
-              phase === "paused"
-                ? "现在可以在 DSH 中启用同一个机器人。恢复前请先暂停 DSH 的 QQ 插件。"
-                : "要切回 DSH，请先在这里暂停接收，再启用 DSH 的 QQ 插件。"
-            }
-          />
-        )}
       </Group>
-      {dialog === "dsh" && (
-        <Modal
-          title="复用 DSH 的 QQ 机器人"
-          description="先暂停 DSH 的 QQ 插件或退出 DSH，避免两个助手同时回复。"
-          onClose={close}
-          footer={
-            <>
-              <Button variant="ghost" onClick={close}>
-                取消
-              </Button>
-              <Button variant="primary" onClick={() => link("dsh")}>
-                已暂停，开始配对
-              </Button>
-            </>
-          }
-        >
-          <p className="text-ink-2 leading-6">
-            AgentNoi 以只读方式使用本机 DSH 桌面版的机器人凭据。配对成功后，只有你确认的 QQ
-            账号能通过私聊操作助手。
-          </p>
+      {dialog === "manual" && (
+        <Modal title="手动填写 QQ 机器人" onClose={close}>
+          <ManualSetup busy={busy} scan={() => link("scan")} onSubmit={link} />
         </Modal>
       )}
       {dialog === "setup" && (
-        <Modal title="绑定 QQ 机器人" onClose={close}>
+        <Modal
+          title={
+            phase === "scanning"
+              ? "扫码绑定 QQ 机器人"
+              : phase === "pairing"
+                ? "验证 QQ 私聊"
+                : "绑定 QQ 机器人"
+          }
+          onClose={close}
+          footer={
+            !bound && (phase === "scanning" || phase === "failed") ? (
+              <>
+                <Button variant="secondary" disabled={busy} onClick={() => link("scan")}>
+                  <QrCode size={13} />
+                  {phase === "scanning" ? "刷新二维码" : "重新扫码"}
+                </Button>
+                <Button variant="secondary" disabled={busy} onClick={manual}>
+                  手动填写
+                </Button>
+              </>
+            ) : undefined
+          }
+        >
           <div className="flex flex-col items-center gap-4 py-5 text-center" aria-live="polite">
             {phase === "scanning" && state.qrDataUrl ? (
               <>
                 <img
                   src={state.qrDataUrl}
                   alt="QQ 绑定二维码"
-                  className="h-48 w-48 rounded-lg border border-line bg-paper p-2 [image-rendering:pixelated]"
+                  className="h-56 w-56 rounded-lg border border-line bg-white p-2 [image-rendering:pixelated]"
                 />
-                <p>用手机 QQ 扫码，选择供 AgentNoi 使用的机器人。</p>
+                <p className="font-medium text-ink">用手机 QQ 扫码，选择 AgentNoi 专属机器人</p>
+                <p className="text-ink-muted text-sm">
+                  二维码过期后会自动刷新。扫码后还需通过私聊确认身份。
+                </p>
               </>
             ) : phase === "pairing" ? (
               <>
@@ -174,7 +254,7 @@ export function QQBotSection() {
             ) : (
               <>
                 <Loader2 size={22} className="animate-spin text-ink-muted" />
-                正在连接 QQ…
+                {phase === "scanning" ? "正在获取二维码…" : "正在连接 QQ…"}
               </>
             )}
           </div>

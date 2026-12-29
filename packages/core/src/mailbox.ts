@@ -23,6 +23,7 @@ import {
   revision,
 } from "./calendar.ts";
 import type { Timer } from "./clock.ts";
+import { FuturePlanner } from "./future-plans.ts";
 import { GoalFollowups } from "./goal-followups.ts";
 import { type HerdContext, say } from "./herd-context.ts";
 import {
@@ -242,6 +243,7 @@ function spread(text: string, n: number): number {
 
 export class Mailbox {
   readonly goalFollowups: GoalFollowups;
+  readonly future: FuturePlanner;
   private readonly ctx: HerdContext;
   private readonly opts: MailboxOptions;
   private timer: Timer | undefined;
@@ -251,6 +253,11 @@ export class Mailbox {
 
   constructor(ctx: HerdContext, opts: MailboxOptions) {
     this.goalFollowups = new GoalFollowups(ctx);
+    this.future = new FuturePlanner(
+      ctx,
+      () => this.calendarEvents(),
+      () => opts.changed?.(),
+    );
     this.ctx = ctx;
     this.opts = opts;
   }
@@ -265,6 +272,7 @@ export class Mailbox {
 
   start(): void {
     this.goalFollowups.start();
+    this.future.start();
     this.stopped = false;
     this.schedule(5_000);
   }
@@ -273,6 +281,7 @@ export class Mailbox {
     this.stopped = true;
     this.timer?.cancel();
     this.timer = undefined;
+    await this.future.stop();
     await this.goalFollowups.stop();
     await this.chain;
   }
@@ -302,6 +311,7 @@ export class Mailbox {
   /** The owner (or the Herder, when the owner asked) adds a source. Its first look runs soon. */
   add(input: MailboxSourceInput): MailboxSource {
     const result = this.insert(input);
+    if (result.kind === "timer") this.future.calendarChanged();
     this.opts.changed?.();
     if (result.kind !== "timer") this.runSoon(result.id);
     return result;
@@ -350,21 +360,34 @@ export class Mailbox {
     return this.store.source(source.id) ?? source;
   }
 
-  /** The calendar is another view of mailbox timers, never a second timer queue. */
-  calendar() {
+  private calendarEvents() {
     const { store, clock } = this.ctx;
-    const now = clock.now();
-    const ready = !!this.ctx.herder()?.scheduled;
+    const now = clock.now(),
+      ready = !!this.ctx.herder()?.scheduled;
+    return this.list()
+      .filter((s) => s.kind === "timer")
+      .map((s) => describeEntry(store, s, this.timerState(s.id).nextAt, now, ready));
+  }
+  /** Plans and timer occurrences share the mailbox clock. */
+  calendar() {
+    const events = this.calendarEvents();
     return {
-      ready,
-      events: this.list()
-        .filter((s) => s.kind === "timer")
-        .map((s) => describeEntry(store, s, this.timerState(s.id).nextAt, now, ready)),
-      history: calendarHistory(store),
+      ready: !!this.ctx.herder()?.scheduled,
+      events,
+      future: this.future.view(events),
+      history: calendarHistory(this.ctx.store),
     };
   }
 
   changeCalendar(change: CalendarChange) {
+    if (change.op === "timing") {
+      this.future.timing(change.change);
+      return;
+    }
+    if (change.op === "future") {
+      this.future.change(change.change, "desktop");
+      return;
+    }
     const check = (target: CalendarRevision) => {
       const source = this.store.source(target.id);
       if (
@@ -394,6 +417,7 @@ export class Mailbox {
             this.insert(draft);
           }
         });
+        this.future.calendarChanged();
         this.opts.changed?.();
       }
       return;
@@ -411,8 +435,14 @@ export class Mailbox {
     const config = patch.config === undefined ? old.config : { ...patch.config };
     if (timer && old.config.calendar && config.calendar === undefined) {
       config.calendar = old.config.calendar;
-      const saved = old.config.calendar as { guard?: unknown; until?: string };
+      const saved = old.config.calendar as {
+        guard?: unknown;
+        until?: string;
+        catchUpMinutes?: number;
+      };
       const timing = timerWhen(config);
+      if (saved.catchUpMinutes !== undefined && timing.kind === "once")
+        throw Error("请在行为树日历中一并调整时间和补做时限。");
       if (
         (saved.guard || saved.until) &&
         (timing.kind !== "once" || (saved.until && timing.at >= saved.until.replace("T", " ")))
@@ -441,12 +471,14 @@ export class Mailbox {
     if (
       timer &&
       when !== undefined &&
-      (configChanged || (old.paused && !next.paused && when.kind !== "once"))
+      (JSON.stringify(when) !== JSON.stringify(old.config.when) ||
+        (old.paused && !next.paused && when.kind !== "once"))
     ) {
       // A new time, or back from a pause: the next run is counted from now.
       this.store.keep(id, { ...this.timerState(id), nextAt: this.firstRun(when) });
     }
     this.store.updateSource(next, restart);
+    if (timer) this.future.calendarChanged();
     this.ctx.store.audit("mailbox.change", { id, patch: Object.keys(patch) });
     this.opts.changed?.();
     if (restart && !next.paused) this.runSoon(id);
@@ -457,6 +489,7 @@ export class Mailbox {
     const found = this.find(id);
     const removed = found !== undefined && this.store.removeSource(found.id);
     if (removed) {
+      if (found.kind === "timer") this.future.calendarChanged();
       this.ctx.store.audit("mailbox.remove", { id: found.id });
       this.opts.changed?.();
     }
@@ -580,6 +613,7 @@ export class Mailbox {
       }
       this.deliver();
       this.digest();
+      void this.future.tick();
     }).then(() => this.goalFollowups.tick());
   }
 
@@ -642,7 +676,6 @@ export class Mailbox {
       this.opts.changed?.();
       return;
     }
-    const next = now_ ? state.nextAt : nextRun(when, at)?.toISOString();
     const herder = this.ctx.herder();
     const decision = calendarDecision(
       this.ctx.store,
@@ -652,7 +685,20 @@ export class Mailbox {
       !!herder?.scheduled,
       now_,
     );
-    const { plan, guard } = policyFor(source);
+    const { plan, guard, catchUpMinutes } = policyFor(source);
+    const batch = decision.batch;
+    // Existing timers keep their completion-relative interval. With a bounded
+    // catch-up window the next interval follows the original clock phase.
+    const next = now_
+      ? state.nextAt
+      : batch && catchUpMinutes !== undefined
+        ? new Date(batch.next).toISOString()
+        : nextRun(when, at)?.toISOString();
+    const scheduled = now_
+      ? iso
+      : batch
+        ? new Date(batch.scheduled).toISOString()
+        : (state.nextAt ?? iso);
     const ran = decision.intent === "wake";
     const remind = decision.intent === "notify";
     if (now_ && !ran && !remind) throw new Error(decision.reason);
@@ -666,7 +712,11 @@ export class Mailbox {
         title: this.ctx.store.memory.redact(source.name),
         at: at.getTime(),
         ...(plan && !now_ ? { plan } : {}),
-        scheduled: now_ ? at.getTime() : Date.parse(state.nextAt ?? iso),
+        scheduled: Date.parse(scheduled),
+        ...(batch && batch.count > 1
+          ? { combined: { first: batch.first, count: batch.count } }
+          : {}),
+        ...(batch && catchUpMinutes !== undefined ? { catchUpMinutes } : {}),
         outcome: ran ? "dispatched" : remind ? "reminded" : "skipped",
         reason: decision.reason,
       });
@@ -674,7 +724,7 @@ export class Mailbox {
         source.id,
         [
           {
-            id: (now_ ? iso : (state.nextAt ?? iso)).slice(0, 16),
+            id: scheduled.slice(0, 16),
             title: source.name,
             body: source.note,
           },
@@ -712,7 +762,7 @@ export class Mailbox {
       this.ctx.store.audit("mailbox.timer-skipped", { id: source.id, reason: decision.intent });
       return;
     }
-    this.ctx.store.audit("mailbox.timer", { id: source.id, due: state.nextAt ?? iso });
+    this.ctx.store.audit("mailbox.timer", { id: source.id, due: scheduled });
     const schedule: Schedule = {
       id: source.id,
       about: source.name,
@@ -720,7 +770,11 @@ export class Mailbox {
       when,
       paused: false,
       createdAt: source.createdAt,
-      ...(state.nextAt === undefined ? {} : { nextAt: state.nextAt }),
+      ...(now_
+        ? state.nextAt === undefined
+          ? {}
+          : { nextAt: state.nextAt }
+        : { nextAt: scheduled }),
       lastAt: iso,
     };
     herder?.scheduled?.(schedule);

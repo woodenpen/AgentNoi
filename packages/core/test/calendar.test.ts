@@ -79,6 +79,111 @@ async function setup(withModel = true) {
 }
 
 describe("E2E-NOI-CALENDAR", () => {
+  it("considers only the latest occurrence when resuming and holds fixed intervals after a late wake", async () => {
+    const t = await setup();
+    const start = +t.clock.now();
+    t.add({ ...t.once(1), mode: "work", when: { kind: "every", hours: 2 }, catchUpMinutes: 15 });
+    await t.box.stop();
+    await t.clock.advance((6 * 60 + 12) * 60000);
+    t.box.start();
+    const event = t.read().events[0];
+    expect(event?.decision).toMatchObject({
+      intent: "wake",
+      batch: { count: 3, first: start + 120 * 60000, scheduled: start + 360 * 60000 },
+    });
+    await t.box.tick();
+    await t.box.tick();
+    expect(t.scheduled.map((s) => s.nextAt)).toEqual([new Date(start + 360 * 60000).toISOString()]);
+    expect(t.read().history[0]).toMatchObject({
+      scheduled: start + 360 * 60000,
+      combined: { first: start + 120 * 60000, count: 3 },
+      outcome: "dispatched",
+      catchUpMinutes: 15,
+    });
+    expect(t.read().events[0]?.next).toBe(start + 480 * 60000);
+    expect(t.read().history).toHaveLength(1);
+    await t.advance(109);
+    expect(t.scheduled).toHaveLength(2);
+  });
+  it("records and skips an expired batch without dispatching, then allows the next on-time reminder", async () => {
+    const t = await setup();
+    const start = +t.clock.now();
+    t.add({ ...t.once(1), when: { kind: "every", hours: 1 }, catchUpMinutes: 10 });
+    await t.box.stop();
+    await t.clock.advance(4 * 3600000 + 11 * 60000);
+    t.box.start();
+    expect(t.read().events[0]?.decision.intent).toBe("late");
+    await t.box.tick();
+    expect(t.read().history[0]).toMatchObject({
+      scheduled: start + 4 * 3600000,
+      combined: { count: 4 },
+      outcome: "skipped",
+      catchUpMinutes: 10,
+    });
+    expect(t.channel.ofKind("text")).toHaveLength(0);
+    expect(t.scheduled).toHaveLength(0);
+    expect(t.read().events[0]?.next).toBe(start + 5 * 3600000);
+    await t.advance(50);
+    expect(
+      t.channel.ofKind("text").filter((m) => m.view.text.includes("Review the draft")),
+    ).toHaveLength(1);
+    expect(t.read().history.map((h) => h.outcome)).toEqual(["reminded", "skipped"]);
+  });
+  it("honors the precise cutoff in quiet hours and skips work delayed by an unavailable model", async () => {
+    const t = await setup(false);
+    t.add({ ...t.once(1), mode: "work", when: { kind: "daily", at: "08:10" }, catchUpMinutes: 15 });
+    t.herd.treeView({ op: "quiet", range: "08:00-08:23" });
+    await t.advance(22);
+    expect(t.read().events[0]?.decision.intent).toBe("quiet");
+    await t.clock.advance(3 * 60000 - 1);
+    expect(t.read().events[0]?.decision.intent).toBe("noModel");
+    await t.clock.advance(1);
+    expect(t.read().events[0]?.decision.intent).toBe("late");
+    await t.box.tick();
+    expect(t.read().history[0]?.outcome).toBe("skipped");
+    expect(t.read().events[0]?.next).toBe(+new Date(2026, 9, 6, 8, 10));
+    expect(t.complete).not.toHaveBeenCalled();
+  });
+  it("keeps an unlimited schedule backward compatible and never consumes its next slot on a manual run", async () => {
+    const t = await setup();
+    const start = +t.clock.now();
+    t.add({ ...t.once(1), mode: "work", when: { kind: "every", hours: 1 } });
+    await t.box.stop();
+    await t.clock.advance(184 * 60000);
+    t.box.start();
+    await t.box.tick();
+    const first = t.read().events[0];
+    if (!first) throw Error("missing timer");
+    expect(t.scheduled).toHaveLength(1);
+    expect(first.next).toBe(start + 244 * 60000);
+    await t.box.runNow(first.id);
+    expect(t.scheduled).toHaveLength(2);
+    expect(t.read().events[0]?.next).toBe(first.next);
+    expect(t.read().history[0]?.combined).toBeUndefined();
+  });
+  it("preserves the next due time on window-only edits and validates an entire batch before changing anything", async () => {
+    const t = await setup();
+    const item = { ...t.once(1), when: { kind: "every" as const, hours: 1 }, catchUpMinutes: 5 };
+    for (const value of [-1, 0, 0.2, 1441, Infinity])
+      expect(() => t.add(item, { ...item, catchUpMinutes: value })).toThrow(/时限/);
+    expect(() => t.add({ ...t.once(2), catchUpMinutes: 30 })).toThrow(/重复/);
+    expect(t.read().events).toHaveLength(0);
+    t.add(item);
+    const first = t.read().events[0];
+    if (!first) throw Error("missing timer");
+    await t.advance(27);
+    t.herd.treeView({
+      op: "calendar",
+      change: {
+        op: "save",
+        replace: { id: first.id, version: first.version },
+        items: [{ ...item, catchUpMinutes: 30 }],
+      },
+    });
+    expect(t.read().events[0]).toMatchObject({ next: first.next, catchUpMinutes: 30 });
+    expect(() => t.box.set(first.id, { config: { when: t.once(60).when } })).toThrow(/补做/);
+  });
+
   it("proposes steps without leaking existing events, saving or granting model authority", async () => {
     const { box, at, herd, add, complete } = await setup();
     add({

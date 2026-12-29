@@ -5,14 +5,16 @@ import { bindGoalSource } from "./goal-followups.ts";
 import { researchTeamCommand } from "./research-team-command.ts";
 import type { Store } from "./store.ts";
 import type { TeamModel } from "./team-model.ts";
-import { sourceRef } from "./work-context.ts";
+import { finalSteps, sourceRef } from "./work-context.ts";
 import { proposeWork, type WorkRun, workStatus } from "./work-plan.ts";
+import { answerWorkInput, workQuestionList } from "./work-questions.ts";
 import { recapWork } from "./work-recap.ts";
 import { affectedSteps, reviseWork } from "./work-revision.ts";
 import { recordOwnerDelivery, runWork, type WorkLaunch, type WorkRuntime } from "./work-team.ts";
 
 export interface PersonalTeamOptions {
   tree?: (command: string) => string;
+  questions?: (code?: string, answer?: string) => string;
   model?: () => TeamModel | undefined;
   profiles?: string[];
   defaultProfile?: string;
@@ -22,11 +24,12 @@ export interface PersonalTeamOptions {
   signal?: AbortSignal;
 }
 const helpEn =
-  "Use /team plan GOAL or /team do GOAL; /team run ID [--width N] [--agent PROFILE] [--assign STEP=PROFILE] [--dir FOLDER]. /team recap ID gives a personal recap of delivered work. /team revise ID STEP CHANGE revises one branch. /team sources, /team follow ID SOURCE, /team unfollow ID SOURCE and /team watches ID manage goal follow-ups. Use /team compare help for selected sources. Use list, show, resume, retry or forget to manage a team.";
+  "Use /team plan GOAL or /team do GOAL; /team run ID [--width N] [--calls N] [--agent PROFILE] [--assign STEP=PROFILE] [--dir FOLDER]. /team recap ID gives a personal recap of delivered work. /team revise ID STEP CHANGE revises one branch. /team sources, /team follow ID SOURCE, /team unfollow ID SOURCE and /team watches ID manage goal follow-ups. Use /team compare help for selected sources. Use list, show, resume, retry or forget to manage a team.";
 const helpZh =
-  "用 /team plan 目标 看分工，/team do 目标 直接执行。/team run 任务ID 可加 --assign 步骤=工作代理，--dir 目录写在最后。/team recap 任务ID 按个人偏好汇报已交付结果。/team revise 任务ID 步骤 变更 只更新相关分支。/team sources、follow 任务ID 来源、unfollow 任务ID 来源、watches 任务ID 管理目标跟进。/team compare help 查看来源对照命令。使用 list、show、resume、retry、forget 管理进度。";
+  "用 /team plan 目标 看分工，/team do 目标 直接执行。/team run 任务ID 可用 --width 设置并行数，纯文本团队可用 --calls 限制每轮模型调用。可加 --assign 步骤=工作代理，--dir 目录写在最后。/team recap 任务ID 按个人偏好汇报已交付结果。/team revise 任务ID 步骤 变更 只更新相关分支。/team sources、follow 任务ID 来源、unfollow 任务ID 来源、watches 任务ID 管理目标跟进。/team compare help 查看来源对照命令。使用 list、show、resume、retry、forget 管理进度。";
 const stateZh = {
   planned: "已规划",
+  ready: "待继续",
   running: "进行中",
   blocked: "待处理",
   delivered: "已交付",
@@ -44,10 +47,23 @@ export function describeWork(run: WorkRun, locale: Locale, key?: string): string
         ? "交付类型：生成的文本。本次没有运行外部操作。"
         : "Delivery type: generated text. No external action ran.",
     );
+  const last = run.rounds?.at(-1);
+  if (!key && last && run.steps.every((s) => s.mode === "text")) {
+    rows.push(
+      zh
+        ? `第 ${last.seq} 轮 · 交付 ${last.delivered} 步 · 复用 ${last.reused} 步 · 模型调用 ${last.generations + last.decisions}/${last.limit} 次（含 ${last.decisions} 次查证判断）`
+        : `Round ${last.seq} · ${last.delivered} delivered · ${last.reused} reused · ${last.generations + last.decisions}/${last.limit} model calls (${last.decisions} evidence decisions)`,
+    );
+    if (last.state === "limited")
+      rows.push(
+        zh
+          ? `已达到本轮上限，可用 /team resume ${run.id} 继续。`
+          : `Call limit reached. Continue with /team resume ${run.id}`,
+      );
+  }
   if (key && !run.steps.some((s) => s.key === key)) throw new Error("Unknown step.");
-  const consumed = new Set(run.steps.flatMap((s) => s.needs));
   if (!key && st === "delivered") {
-    for (const s of run.steps.filter((s) => !consumed.has(s.key)))
+    for (const s of finalSteps(run))
       rows.push(`\n${zh ? "交付结果" : "Result"} · ${s.key}\n${clip(s.output ?? "", 1000)}`);
   }
   if (run.context && !key && st === "planned")
@@ -86,7 +102,14 @@ export function describeWork(run: WorkRun, locale: Locale, key?: string): string
       rows.push(`${zh ? "已核实文件" : "Verified file"} · ${receipt.path} (${receipt.bytes} B)`);
     if (s.completedByOwner)
       rows.push(zh ? "结果由主人核实并补录。" : "Result verified and supplied by the owner.");
-    if (s.problem) rows.push(s.problem);
+    if (s.review)
+      rows.push(
+        zh
+          ? "草稿尚未交付，请在桌面「团队协作 → 待我处理」核对。"
+          : "Review the draft in Teams on your desktop before delivery.",
+      );
+    else if (s.problem) rows.push(s.problem);
+    if (s.questionId) rows.push(`/team answer ${s.questionId} ${zh ? "你的回答" : "YOUR_ANSWER"}`);
     if (s.output && (key || st !== "delivered")) rows.push(key ? s.output : clip(s.output, 160));
   }
   if (!key && run.steps.some((s) => s.output))
@@ -110,9 +133,10 @@ function optionsFrom(raw: string): WorkLaunch {
   const opts: WorkLaunch = {};
   let tail = raw.trim();
   while (tail) {
-    const m = /^--(width|agent|assign)\s+(\S+)(?:\s+|$)/.exec(tail);
+    const m = /^--(width|agent|assign|calls)\s+(\S+)(?:\s+|$)/.exec(tail);
     if (m) {
       if (m[1] === "width") opts.width = Number(m[2]);
+      else if (m[1] === "calls") opts.maxCalls = Number(m[2]);
       else if (m[1] === "assign") {
         const pair = /^([a-z][a-z0-9_-]{0,31})=([a-z0-9][\w.-]*)$/i.exec(m[2] ?? "");
         if (!pair?.[1] || !pair[2] || Object.hasOwn(opts.assignments ?? {}, pair[1]))
@@ -164,9 +188,30 @@ export async function personalTeamCommand(
         text:
           help +
           (en
-            ? " Use /team tree in chat for reminders and conditional follow-ups."
-            : " 在对话里用 /team tree 设置提醒和任务跟进。"),
+            ? " Use /team tree for reminders and /team pending for open questions."
+            : " 用 /team tree 设置提醒，/team pending 查看待答问题。"),
       };
+    if (op === "pending") {
+      if (rest) throw new Error("/team pending");
+      const text = [opts.questions?.(), workQuestionList(store, en)].filter(Boolean).join("\n\n");
+      return { ok: true, text: text || (en ? "No open questions." : "暂无待回答的问题。") };
+    }
+    if (op === "answer") {
+      if (!id || !args)
+        throw new Error(en ? "/team answer CODE YOUR_ANSWER" : "/team answer 问题码 你的回答");
+      if (/^t/i.test(id)) {
+        const run = answerWorkInput(store, id, args, en);
+        return {
+          ok: true,
+          text: `${en ? "Answer saved. Resume when ready." : "回答已保存。如需继续，请发送下方命令。"}\n/team resume ${run.id}`,
+        };
+      }
+      if (!opts.questions)
+        throw new Error(
+          en ? "Send the answer in owner chat." : "请在已配对的私聊或桌面对话中回答。",
+        );
+      return { ok: true, text: opts.questions(id, args) };
+    }
     if (op === "tree") {
       if (!opts.tree)
         throw new Error(

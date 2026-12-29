@@ -895,6 +895,12 @@ function installFakeBridge(): void {
     calendarPlan: async () => {
       throw new Error("请在桌面端安排日程。");
     },
+    workBoard: async () => ({
+      runs: [],
+      selected: undefined,
+      planning: false,
+      directory: undefined,
+    }),
     treeView: async () => {
       throw new Error("请在桌面端管理行为树。");
     },
@@ -1654,8 +1660,13 @@ function installFakeBridge(): void {
     qqBot: (action) => {
       if (action === "scan")
         qqBot = { phase: "scanning", source: "scan", bound: false, qrDataUrl: PLACEHOLDER_QR };
-      if (action === "dsh")
-        qqBot = { phase: "failed", bound: false, message: "请在桌面应用中连接 DSH。" };
+      if (typeof action === "object" && action?.kind === "manual")
+        qqBot = {
+          phase: "failed",
+          source: "manual",
+          bound: false,
+          message: "请在桌面应用中连接机器人。",
+        };
       if (action === "cancel" || action === "disconnect") qqBot = { phase: "idle", bound: false };
       if (action) emit({ topic: "qqbot", data: structuredClone(qqBot) });
       return delay(qqBot);

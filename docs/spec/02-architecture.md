@@ -112,7 +112,7 @@ Rules:
   the owner ticks models instead of typing ids), `foundServices`, `findServices`, `addFoundService`, `hideFoundService`, `showFoundServices`
   (model services other apps on this computer hold, read only and added with their key when the
   owner taps 添加; ADR 0107), `setupFeishu`, `cancelSetup`, `setupState`,
-  `qqBot` (state, scan, reuse DSH, cancel, pause, resume or unlink, with `qqbot` state events),
+  `qqBot` (state, scan, manual credentials, cancel, pause, resume or unlink, with `qqbot` state events),
   `updateSettings`, `transcript` (a task's conversation), `herderActivity` (what the Herder did,
   see 08 §6), `herderContext`, `herderMessages`, `herderContextFold` (what its next request carries,
   its folds as a tree, its requests and token use, read from herd.db alone; ADR 0093, ADR 0096), `pluginCatalog`, `plugins`, `previewPlugin`, `installPlugin`, `setPlugin`, `removePlugin` (plugins, ADR 0094), `mailbox`, `mailboxAdd`, `mailboxSet`, `mailboxRemove`, `mailboxRun`, `mailboxTry` (the 信箱 page, ADR 0099), `docs`, `doc`, `checkDoc`, `createDoc`, `createDocFolder`, `renameDoc`, `moveDoc`, `saveDoc, removeDoc`, `pinDoc` (the 文档 page: articles in `~/.agentherd/docs`, ADR 0108), `pet`, `petSay`, `petPress` (the desktop pet, ADR 0070: what it shows, and the
@@ -120,6 +120,14 @@ Rules:
   AgentHerd sent, ADR 0072), `stopTask` (the owner stops a task from the pet's task card, ADR
   0072). Later:
   `rule.*`, `export.*`.
+
+### Team and plan controls
+
+The local `workBoard` method projects one selected result, the team graph and recent counts. Owner edits and launches are versioned. A separate launch identifier controls desktop cancellation. The renderer receives no project root or worker configuration. Manual design, step inspection and answer saving require no model. See [ADR 0127](../adr/0127-team-workspace.md).
+
+[ADR 0131](../adr/0131-text-review.md) keeps outstanding work in core. The existing tasks poll returns an optional count. Directory requests return a bounded page of short projections. A selected text draft and its version stay on the owner desktop. Only an explicit decision can release it. Cancel a pending planner by its unique request ID and ignore late completions.
+
+The mailbox clock and local run-store notifications wake the same future planner. Re-read durable team state before and after reviewing it. [ADR 0128](../adr/0128-delivery-gates.md) defines the delivery gate. [ADR 0129](../adr/0129-review-timing.md) defines local calendar preferences.
 
 ## 5. Storage
 
@@ -163,6 +171,8 @@ directly with type stripping; there is no build step for packages.
 - The Reviewer calls a model only for items that pass the guard list and rules; the guard
   list and rules cost nothing. The Herder calls its light model only for direct messages,
   ended tasks, watchdog alarms and the digest.
+
+Text workers share a per-round model limit. Reserve each logical call in the saved round before provider I/O. A checkpoint may reuse only verified, versioned ranges from the same current assignment. Keep twelve rounds of counters, independent of the calendar's daily allowance. See [ADR 0130](../adr/0130-team-call-limits.md).
 
 ## 7. Keep running with the lid closed
 

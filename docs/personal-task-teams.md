@@ -54,6 +54,14 @@ Step keys are unique lowercase identifiers. A graph contains 1–12 steps. Forwa
 | `agent` | An installed ACP worker in its own scratch workspace, subject to existing permissions | The original task reply, native report details if present, and a linked child task ID in the team record |
 | `project` | An ACP worker in the owner-selected project, including workspace synchronization | The reply plus checked receipts for declared file outputs. For example add `"files": ["agenda.md"]` to a project step. Paths are relative to the project. |
 
+## Inspect a team without a terminal
+
+The [desktop walkthrough](quickstart.md#team-workspace) builds a graph, explains the two kinds of edges, waits for a missing fact and revises one branch. In chat, find unanswered items with `/team pending` and address one with `/team answer CODE ANSWER`. A team resumes only when asked. The owner may also use `/team run ID --width 2 --calls 4` for a text-only team. The first value limits parallel steps and the second limits logical model calls across one launch. The same team retains both settings.
+
+Use the desktop search control to browse older teams by goal or ID. In a text-only plan a step may declare `"requireReview": true`. This holds a completed draft for the owner to review on the desktop. A plain answer cannot release the draft. See [owner review](adr/0131-text-review.md) for the treatment of edits, stale versions and selective invalidation.
+
+An [offline replay](../scripts/noi-collab-demo.ts) compares a selective rerun with a new run. Execute `pnpm noi:collab-demo` or `node scripts/noi-collab-demo.ts --json`. The counts describe this scripted graph. Runtime, model quality and cost depend on the actual task and provider.
+
 ## Scheduling, memory and failure
 
 The graph can have several terminal outputs. The coordinator favors the ready step with the longest remaining dependency chain, assuming equal step lengths. Ties keep declaration order. As soon as a slot opens another ready step can start. Independent scratch or text workers can overlap. Within one run, only one project step at a time accesses the selected folder. A slow sibling delays only the steps that depend on it. This priority is a heuristic. Model latency, I/O and owner approvals can vary. [Scheduler](../packages/core/src/work-team.ts)

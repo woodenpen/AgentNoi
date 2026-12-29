@@ -132,6 +132,29 @@ describe("documents (ADR 0108)", () => {
     expect(() => s.docs.doc("../secret")).toThrow(/not inside the docs folder/);
   });
 
+  it("deletes only a selected Unicode subtree, including attachments, without disturbing other pins", () => {
+    const { docs, home } = setup();
+    const root = join(home, "docs");
+    mkdirSync(root, { recursive: true });
+    const folder = docs.createFolder("", "活动安排");
+    const a = docs.createDoc(folder, "清单 🌱");
+    const b = docs.createDoc("", "保留");
+    docs.pin(a, true);
+    docs.pin(b, true);
+    mkdirSync(join(root, a, "附件"));
+    writeFileSync(join(root, a, "附件", "备注.txt"), "sample");
+    for (const id of ["", ".", ".git", "活动安排/.."]) {
+      expect(() => docs.remove(id)).toThrow();
+      expect(() => docs.rename(id, "新名称")).toThrow();
+      expect(() => docs.move(id, "")).toThrow();
+    }
+    expect(existsSync(join(root, a, "附件", "备注.txt"))).toBe(true);
+    docs.remove(folder);
+    expect(existsSync(join(root, folder))).toBe(false);
+    expect(docs.tree().pinned).toEqual([b]);
+    expect(docs.doc(b).title).toBe("保留");
+  });
+
   it("checks an article for a task through DOCS_CHECK, only inside the folder", async () => {
     const s = setup();
     s.docs.start();

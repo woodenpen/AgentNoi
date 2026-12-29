@@ -31,9 +31,10 @@ may move reviewed excerpts to a supervisor model or a persistent team. The opt-i
 paired notification contains a generic turn status.
 
 - QQ pairing codes stay in the local setup flow and are consumed before the owner inbox.
-  A scan stores the app secret only after sender verification. Unlink removes it. For DSH
-  reuse, the host reads only the configured desktop profile on opt-in and reconnect. The
-  secret stays managed by DSH. A changed app ID requires a new pairing. QQ input has a
+  The host stores a scanned or manually entered app secret only after sender verification.
+  Unlink removes it. Old shared bindings never reconnect. The local host checks the app ID
+  against reserved fingerprints before opening a gateway. It never reads another assistant's
+  login. A changed app ID requires a new pairing. QQ input has a
   distinct source and cannot satisfy an approval reserved for the original paired channel.
 - App Secret, model keys and the owner's Composio API key (`composio`, 09-agent-tools §3) live in
   `<home>/secrets.json`, mode 600 inside the mode 700 `~/.agentherd` (on Windows, user-profile
@@ -61,6 +62,14 @@ paired notification contains a generic turn status.
 
 Every decision with its source, reason, the matching rule or precedents, and the owner
 action. This audit log is local and can be exported. It is never uploaded.
+
+### Local collaboration records
+
+A copied design accepts only text instructions, owner questions, deliverable requirements, review settings and edges. A text draft cannot enter a handoff or trigger a delivery review before owner acceptance. Stored waiting counts contain only IDs and numbers. Search text lives for the duration of a request. The desktop launch rejects mixed teams. Check the inspected version under lease. A prior launch ID cannot pause a new one. A saved answer is data for one step or plan. It cannot grant credentials or tool approval.
+
+Round metrics carry counts and timing, with no prompts, replies or charging claims. The timing preference stays on this host. Do not give its evidence to a model. Owner-facing history retains redacted plan and team records. A delivery-specific question must become unusable as soon as its source version changes.
+
+Document removal must target one named library item. Reject the root, hidden metadata and paths through links. Remove a nested link itself without traversing its target. Preserve unrelated articles and pins.
 
 ## 5. Out of scope
 

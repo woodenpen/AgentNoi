@@ -2,6 +2,7 @@ import type { Locale } from "@agentherd/protocol";
 import { profileField } from "./memory-store.ts";
 import type { Store } from "./store.ts";
 import type { TeamModel } from "./team-model.ts";
+import { finalSteps } from "./work-context.ts";
 import { decodeWorkJson, type WorkRun, workStatus } from "./work-plan.ts";
 
 type Layout = "bullets" | "numbered" | "paragraphs";
@@ -85,21 +86,18 @@ export async function recapWork(
 ): Promise<string> {
   const en = locale === "en",
     run = readDelivery(store, id, en);
-  const used = new Set(run.steps.flatMap((s) => s.needs));
-  const sources = run.steps
-    .filter((s) => !used.has(s.key))
-    .map((s) => ({
-      step: s.key,
-      quote: store.memory
-        .redact(s.output ?? "")
-        .trim()
-        .slice(0, sourceChars),
-    }));
+  const sources = finalSteps(run).map((s) => ({
+    step: s.key,
+    quote: store.memory
+      .redact(s.output ?? "")
+      .trim()
+      .slice(0, sourceChars),
+  }));
   const fallback: Recap = {
     layout: "bullets",
     items: sources.map((s) => ({
       step: s.step,
-      quote: s.quote.length > quoteChars ? s.quote.slice(0, quoteChars - 1) + "…" : s.quote,
+      quote: s.quote.length > quoteChars ? `${s.quote.slice(0, quoteChars - 1)}…` : s.quote,
     })),
   };
   const style = currentStyle(store);

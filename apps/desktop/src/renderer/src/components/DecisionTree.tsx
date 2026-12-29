@@ -57,6 +57,7 @@ function branch(node: Node) {
         ? [e.guard.when === "unfinished" ? "任务已交付就取消催办" : "任务未交付就继续等待"]
         : []),
       ...(e.until ? [`超过 ${e.until.replace("T", " ")} 就跳过`] : []),
+      ...(e.catchUpMinutes ? [`多轮只判断最近一次，迟到超过 ${e.catchUpMinutes} 分钟就跳过`] : []),
       "暂停或免打扰时推迟",
       e.mode === "work" ? "条件满足，交给主代理" : "条件满足，直接提醒",
     ],
@@ -230,9 +231,13 @@ export function DecisionTree({
               关联任务 · {selected.event.teamTitle ?? "已删除"}{" "}
               {selected.event.teamStatus &&
                 " · " +
-                  { delivered: "已交付", blocked: "受阻", planned: "待执行", running: "进行中" }[
-                    selected.event.teamStatus
-                  ]}
+                  {
+                    ready: "待继续",
+                    delivered: "已交付",
+                    blocked: "受阻",
+                    planned: "待执行",
+                    running: "进行中",
+                  }[selected.event.teamStatus]}
             </p>
           )}
           <div className="flex items-center gap-2 font-medium">

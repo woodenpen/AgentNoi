@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readConfig, secretFile } from "../src/config.ts";
 import { Host, type HostOptions } from "../src/host.ts";
 import { DESKTOP_BINDING, DesktopChannel, PetFeed } from "../src/pet.ts";
-import { dshBot, QQLink } from "../src/qqbot.ts";
+import { QQLink, qqAppFingerprint } from "../src/qqbot.ts";
 
 class Gateway implements QQGateway {
   events!: Parameters<QQGateway["run"]>[0];
@@ -39,6 +39,7 @@ afterEach(async () => {
 });
 
 const marker = "synthetic-credential";
+const manual = { kind: "manual", appId: "123456", appSecret: marker } as const;
 function fixture() {
   const home = mkdtempSync(join(tmpdir(), "noi-qq-"));
   cleanups.push(async () => rmSync(home, { recursive: true, force: true }));
@@ -87,7 +88,7 @@ describe("E2E-NOI-QQBOT", () => {
   it("shares the owner's local tree and sends a new notice outside the QQ reply", async () => {
     const f = fixture();
     const host = await f.create();
-    host.qqBot("dsh");
+    host.qqBot(manual);
     const code = await proof(host);
     const bot = f.current();
     await bot.say(code, "pair");
@@ -113,22 +114,24 @@ describe("E2E-NOI-QQBOT", () => {
     expect(readFileSync(f.file, "utf8")).toBe(f.yaml);
   }, 15000);
 
-  it("shares commands with the desktop, pauses for DSH, restores the owner and unlinks independently", async () => {
+  it("pairs a dedicated bot manually, pauses, restores the owner and unlinks independently", async () => {
     const t = fixture();
     const host = await t.create();
     expect(host.qqBot().phase).toBe("idle");
     expect(t.gateways).toHaveLength(0);
     await host.petSay("/help");
-    host.qqBot("dsh");
+    host.qqBot(manual);
     const code = await proof(host);
     const first = t.current();
     expect(readConfig(t.home).qqBot).toBeUndefined();
+    expect(t.secrets.get("qqbot:123456")).toBeUndefined();
+    expect(JSON.stringify(host.qqBot())).not.toContain(marker);
     await first.say("status", "unpaired");
     expect(first.sent).toEqual([]);
     await first.say(code, "proof");
     await vi.waitFor(() => expect(host.qqBot().phase).toBe("connected"));
-    expect(host.qqBot()).toMatchObject({ phase: "connected", bound: true, source: "dsh" });
-    expect(t.secrets.get("qqbot:demo")).toBeUndefined();
+    expect(host.qqBot()).toMatchObject({ phase: "connected", bound: true, source: "manual" });
+    expect(t.secrets.get("qqbot:123456")).toBe(marker);
     expect(JSON.stringify(readConfig(t.home))).not.toContain(marker);
     expect(JSON.stringify(host.pet())).not.toContain(code);
     expect(first.sent).toHaveLength(1);
@@ -166,6 +169,7 @@ describe("E2E-NOI-QQBOT", () => {
     await second.say("/team list", "query");
     await vi.waitFor(() => expect(second.sent[0]?.replyTo).toBe("query"));
     expect(restarted.qqBot("disconnect").phase).toBe("idle");
+    expect(t.secrets.get("qqbot:123456")).toBeUndefined();
     expect(readConfig(t.home).qqBot).toBeUndefined();
     expect(restarted.status().channel.connected).toBe(true);
     expect(readFileSync(t.file, "utf8")).toBe(t.yaml);
@@ -204,50 +208,76 @@ describe("E2E-NOI-QQBOT", () => {
     expect(next.stopped).toBe(true);
   });
 
-  it("rejects malformed, ambiguous or changed DSH credentials and drops late QR callbacks", async () => {
+  it("retires shared bindings before startup and blocks the original app on both setup paths", async () => {
     const t = fixture();
-    writeFileSync(t.file, t.yaml.replace('"demo"', "123456"));
-    expect(dshBot(t.home)?.appId).toBe("123456");
-    writeFileSync(t.file, t.yaml.replace(marker, `\${TEST_VARIABLE}`));
-    expect(dshBot(t.home)).toBeUndefined();
-    writeFileSync(t.file, t.yaml + t.yaml);
-    expect(dshBot(t.home)).toBeUndefined();
-    writeFileSync(t.file, `[${marker}`);
-    let finish: ((account: { appId: string; appSecret: string }) => void) | undefined;
+    writeFileSync(
+      join(t.home, "config.json"),
+      JSON.stringify({
+        qqBot: {
+          source: "dsh",
+          binding: { channelId: "qqbot", ownerId: "owner", data: { appId: manual.appId } },
+        },
+      }),
+    );
+    const host = await t.create({ scan: async () => ({ appId: manual.appId, appSecret: marker }) });
+    expect(host.qqBot().phase).toBe("idle");
+    expect(readConfig(t.home).qqBot).toBeUndefined();
+    expect(readConfig(t.home).qqReservedApps).toEqual([qqAppFingerprint(manual.appId)]);
+    expect(host.qqBot("resume").phase).toBe("idle");
+    expect(Reflect.apply(host.qqBot, host, ["dsh"])).toMatchObject({ phase: "idle" });
+    expect(host.qqBot(manual).phase).toBe("failed");
+    expect(host.qqBot().message).toContain("其他应用");
+    expect(host.qqBot({ ...manual, appId: `0${manual.appId}` }).phase).toBe("failed");
+    host.qqBot("scan");
+    await vi.waitFor(() => expect(host.qqBot().phase).toBe("failed"));
+    expect(t.gateways).toHaveLength(0);
+    expect(t.secrets.get("qqbot:123456")).toBeUndefined();
+    expect(readFileSync(t.file, "utf8")).toBe(t.yaml);
+    host.qqBot({ ...manual, appId: "987654" });
+    await proof(host);
+    expect(t.gateways).toHaveLength(1);
+    host.qqBot("cancel");
+    expect(t.current().stopped).toBe(true);
+    expect(t.secrets.get("qqbot:987654")).toBeUndefined();
+  });
+
+  it("rejects invalid manual input and retires old scans before refreshing or switching methods", async () => {
+    const t = fixture();
+    const finish: Array<() => void> = [];
+    const signals: AbortSignal[] = [];
     const host = await t.create({
-      scan: (show) =>
+      scan: (show, signal) =>
         new Promise((resolve) => {
-          show("https://example.test/scan");
-          finish = resolve;
+          signals.push(signal);
+          show(`https://example.test/scan/${signals.length}`);
+          finish.push(() => resolve({ appId: "demo", appSecret: marker }));
         }),
     });
-    host.qqBot("dsh");
-    await vi.waitFor(() => expect(host.qqBot().phase).toBe("failed"));
-    expect(JSON.stringify(host.qqBot())).not.toContain(marker);
+    expect(host.qqBot({ ...manual, appId: "bad" }).phase).toBe("failed");
+    expect(host.qqBot({ ...manual, appSecret: " " }).phase).toBe("failed");
     host.qqBot("scan");
     await vi.waitFor(() => expect(host.qqBot().qrDataUrl).toMatch(/^data:image\/png/));
-    host.qqBot("cancel");
-    finish?.({ appId: "demo", appSecret: marker });
-    await Promise.resolve();
-    expect(host.qqBot().phase).toBe("idle");
-    expect(t.gateways).toHaveLength(0);
-    writeFileSync(t.file, t.yaml);
-    host.qqBot("dsh");
-    const code = await proof(host);
-    await t.current().say(code, "bind");
-    await vi.waitFor(() => expect(host.qqBot().phase).toBe("connected"));
-    host.qqBot("pause");
-    writeFileSync(t.file, t.yaml.replace("demo", "changed"));
-    host.qqBot("resume");
-    await vi.waitFor(() => expect(host.qqBot().phase).toBe("failed"));
+    const firstQr = host.qqBot().qrDataUrl;
+    host.qqBot("scan");
+    expect(signals[0]?.aborted).toBe(true);
+    await vi.waitFor(() => expect(host.qqBot().qrDataUrl).toMatch(/^data:image\/png/));
+    expect(host.qqBot().qrDataUrl).not.toBe(firstQr);
+    host.qqBot(manual);
+    expect(signals[1]?.aborted).toBe(true);
+    for (const done of finish) done();
+    await proof(host);
     expect(t.gateways).toHaveLength(1);
+    expect(host.qqBot()).toMatchObject({ source: "manual", appId: manual.appId });
+    host.qqBot("cancel");
+    expect(host.qqBot().phase).toBe("idle");
+    expect(JSON.stringify(host.qqBot())).not.toContain(marker);
+    expect(readConfig(t.home).qqBot).toBeUndefined();
   });
 
   it("keeps receipt-only requests on the primary channel and rejects late companion events", async () => {
     const t = fixture();
     const link = new QQLink({
       home: t.home,
-      userHome: t.home,
       secrets: t.secrets,
       gateway: t.gateway,
       changed() {},
@@ -255,7 +285,7 @@ describe("E2E-NOI-QQBOT", () => {
     const desktop = new DesktopChannel(new PetFeed({ changed() {} }), () => {}, undefined, link);
     const sink = vi.fn();
     await desktop.start(DESKTOP_BINDING, sink);
-    link.control("dsh");
+    link.control(manual);
     await vi.waitFor(() => expect(link.control().code).toBeTruthy());
     const bot = t.current();
     const code = link.control().code;

@@ -1,8 +1,8 @@
 # 00. Baseline
 
-- Baseline version: 0.2.1
+- Baseline version: 0.2.2
 - Status: AgentNoi owner channel amendment to the frozen 0.2.0 baseline.
-- Date: 2026-12-12
+- Date: 2026-12-25
 
 ## What the baseline is
 
@@ -25,7 +25,7 @@ baseline is frozen, a change to a frozen decision needs a new ADR and a baseline
 
 Accepted decisions are in [../adr/README.md](../adr/README.md).
 
-## Frozen defaults (0.2.1)
+## Frozen defaults (0.2.2)
 
 These defaults hold until an ADR changes them.
 
@@ -51,6 +51,7 @@ These defaults hold until an ADR changes them.
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.2.2 | 2026-12-25 | Dedicated QQ bot setup and retirement of shared credentials (ADR 0125) |
 | 0.2.1 | 2026-12-12 | AgentNoi desktop owner and optional, independently verified Feishu and QQ inputs (ADR 0118, 0119) |
 | 0.2.0 | 2026-11-04 | One Herder as secretary on a light model, separate approval pipeline with Reviewer, relay, verbatim rule, board and reports (ADR 0018, 0019) |
 | 0.1.0 | 2026-11-04 | Frozen. Maintainer decisions on platform, decision surface, ACP-only runtime, rule export, resident Herder, model, rule scope, signing |

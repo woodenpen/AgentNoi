@@ -35,6 +35,13 @@ export function prerequisites(step: WorkItem): string[] {
   return [...step.needs, ...(step.contextFrom ?? [])];
 }
 
+/** Optional evidence is still an internal source. Keep the declared graph stable
+ * even when a particular worker did not need to open that source this time. */
+export function finalSteps(run: WorkRun) {
+  const inputs = new Set(run.steps.flatMap(prerequisites));
+  return run.steps.filter((s) => !inputs.has(s.key));
+}
+
 export const handoffInstructions =
   '\nOnly for a delivery longer than 640 characters, you may prefix the full delivery with one separate line NOI_STATE {"facts":["exact passage"],"open":[]}. ' +
   "Use short verbatim passages from the delivery for decisions, constraints and unresolved questions, 640 characters total.";
@@ -171,6 +178,39 @@ export function contextCatalog(run: WorkRun, keys: string[]) {
   });
 }
 
+/** Restore only the exact ranges that this attempt read before its budget stopped it.
+ * No cached copy of the text or model transcript is needed. */
+export function savedEvidence(
+  run: WorkRun,
+  packet: WorkPacket,
+  reads: ContextRead[],
+): EvidencePage[] {
+  if (reads.length > maxReads) throw Error("Invalid saved evidence count.");
+  return reads.map((read, i) => {
+    const s = run.steps.find((s) => s.key === read.key);
+    const valid =
+      s?.state === "done" &&
+      s.output !== undefined &&
+      sourceRef(run, s) === read.ref &&
+      packet.sources?.some((x) => x.ref === read.ref && x.key === read.key) &&
+      Number.isSafeInteger(read.start) &&
+      Number.isSafeInteger(read.end) &&
+      read.start >= 0 &&
+      read.end >= read.start &&
+      read.end - read.start <= pageSize &&
+      read.end <= s.output.length;
+    if (!valid || s?.output === undefined)
+      throw Error("Saved context changed. Recheck the source.");
+    return {
+      ...read,
+      text: s.output.slice(read.start, read.end),
+      remaining: maxReads - 1 - i,
+      ...(read.end > read.start && read.end < s.output.length ? { next: read.end } : {}),
+      ...provenance(s),
+    };
+  });
+}
+
 /** Bind access to the assignment at dispatch. No caller-supplied team ID, path or transcript ID. */
 export function evidenceReader(
   run: WorkRun,
@@ -181,7 +221,7 @@ export function evidenceReader(
 ): EvidenceReader {
   const offered = new Map(packet.sources?.map((s) => [s.ref, s.key]));
   const seen = new Set<string>();
-  let remaining = maxReads;
+  let remaining = maxReads - (consumer.reads?.length ?? 0);
   const attempt = consumer.attempts;
   return (input) => {
     signal.throwIfAborted();

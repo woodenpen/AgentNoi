@@ -25,6 +25,8 @@ import type {
   TranscriptEntry,
   TreeAction,
   TreeView,
+  WorkBoardAction,
+  WorkBoardView,
 } from "@agentherd/core";
 import type {
   AskView,
@@ -61,6 +63,8 @@ export type {
   ScheduleWhen,
   TreeAction,
   TreeView,
+  WorkBoardAction,
+  WorkBoardView,
 } from "@agentherd/core";
 export type {
   CodexAction,
@@ -84,13 +88,19 @@ export interface ChannelStatus {
   error?: string;
 }
 
-export type QQBotAction = "scan" | "dsh" | "cancel" | "pause" | "resume" | "disconnect";
+export type QQBotAction =
+  | "scan"
+  | "cancel"
+  | "pause"
+  | "resume"
+  | "disconnect"
+  | { kind: "manual"; appId: string; appSecret: string };
 
 /** Local setup UI only. The QR and the proof of ownership are never saved. */
 export interface QQBotState {
   phase: "idle" | "scanning" | "connecting" | "pairing" | "connected" | "paused" | "failed";
   bound: boolean;
-  source?: "scan" | "dsh";
+  source?: "scan" | "manual";
   appId?: string;
   qrDataUrl?: string;
   code?: string;
@@ -191,6 +201,8 @@ export interface ItemSummary {
 }
 
 export interface TasksView {
+  /** Count only. The owner opens a specific step or plan to review it. */
+  teamPending?: number;
   tasks: Task[];
   /** Open items, waiting for the owner in the channel. */
   items: ItemSummary[];
@@ -1344,6 +1356,7 @@ export interface HostApi {
   codexHandoff(input: CodexRequest): Promise<string>;
   calendarPlan(input: CalendarRequest): Promise<CalendarEntry[]>;
   treeView(action?: TreeAction): TreeView;
+  workBoard(action?: WorkBoardAction): Promise<WorkBoardView>;
   /** The owner pressed a button on a card in the pet's bubble. */
   petPress(target: string, action: string): Promise<PetView>;
   /** The owner stopped a task (the pet's task card): its agent stops, the task stays (ADR 0072). */
@@ -1489,6 +1502,7 @@ export const HOST_METHODS: readonly HostMethod[] = [
   "codexHandoff",
   "calendarPlan",
   "treeView",
+  "workBoard",
   "petPress",
   "stopTask",
   "pluginCatalog",

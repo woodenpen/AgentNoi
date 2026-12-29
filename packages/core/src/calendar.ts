@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isQuiet, type Rules } from "./attention-policy.ts";
 import { behaviors } from "./behavior-tree.ts";
 import type { MailboxSource } from "./mailbox-store.ts";
+import { dueOccurrences } from "./schedule-window.ts";
 import { checkWhen, nextRun, type ScheduleWhen } from "./schedules.ts";
 import type { Store } from "./store.ts";
 import { workStatus } from "./work-plan.ts";
@@ -11,12 +12,16 @@ const LOG = "noi.calendar.history.v1";
 export type CalendarPolicy = {
   mode: "remind" | "work";
   until?: string;
+  /** Repeating calendar entries can opt into bounded, clock-aligned catch-up. */
+  catchUpMinutes?: number;
   plan?: { id: string; step: number };
   guard?: { team: string; when: "unfinished" | "delivered" };
 };
 export type CalendarEntry = CalendarPolicy & { title: string; note: string; when: ScheduleWhen };
 export type CalendarRevision = { id: string; version: string };
 export type CalendarChange =
+  | { op: "timing"; change: import("./future-rhythm.ts").TimingChange }
+  | { op: "future"; change: import("./future-policy.ts").FutureChange }
   | { op: "save"; items: CalendarEntry[]; fromPlan?: boolean; replace?: CalendarRevision }
   | ({ op: "pause" | "resume" | "remove" } & CalendarRevision);
 export type CalendarRecord = {
@@ -24,6 +29,9 @@ export type CalendarRecord = {
   id: string;
   title: string;
   scheduled: number;
+  /** Inclusive range from the oldest missed trigger to the one evaluated. */
+  combined?: { first: number; count: number };
+  catchUpMinutes?: number;
   at: number;
   outcome: "reminded" | "dispatched" | "skipped";
   reason: string;
@@ -74,6 +82,16 @@ export function prepareEntry(store: Store, input: CalendarEntry, now: Date) {
       throw new Error("失效时间须晚于单次日程的开始时间。");
     calendar.until = input.until;
   }
+  if (input.catchUpMinutes !== undefined) {
+    if (
+      when.kind === "once" ||
+      !Number.isSafeInteger(input.catchUpMinutes) ||
+      input.catchUpMinutes < 1 ||
+      input.catchUpMinutes > 1440
+    )
+      throw Error("补做时限仅适用于重复日程，须为 1 至 1440 分钟的整数。");
+    calendar.catchUpMinutes = input.catchUpMinutes;
+  }
   if (input.guard) {
     const { team, when: condition } = input.guard;
     if (
@@ -95,6 +113,7 @@ type Verdict =
   | "gone"
   | "done"
   | "expired"
+  | "late"
   | "paused"
   | "early"
   | "quiet"
@@ -107,6 +126,7 @@ type Facts = {
   muted: boolean;
   due: boolean;
   expired: boolean;
+  late: boolean;
   team: ReturnType<typeof workStatus> | "missing" | undefined;
   guard: CalendarPolicy["guard"];
   remind: boolean;
@@ -146,6 +166,10 @@ const tree = selector(
     action("paused", "running"),
   ),
   sequence(
+    test("最近一次已超过补做时限", (f) => f.late),
+    action("late"),
+  ),
+  sequence(
     test("处于免打扰时段", (f) => f.muted),
     action("quiet", "running"),
   ),
@@ -169,6 +193,7 @@ const reason: Record<Verdict, string> = {
   gone: "关联任务已删除",
   done: "已交付，取消催办",
   expired: "已过期，跳过",
+  late: "超过补做时限，跳过本次",
   paused: "已暂停",
   early: "等待约定时间",
   quiet: "免打扰，稍后复查",
@@ -188,12 +213,20 @@ export function calendarDecision(
   const rule = policyFor(source);
   const state = store.getState<Rules>(ATTENTION_KEY);
   const work = rule.guard && store.workTeams.get(rule.guard.team);
+  const batch =
+    !manual && due && Date.parse(due) <= +now
+      ? dueOccurrences(checkWhen(source.config.when as ScheduleWhen), Date.parse(due), +now)
+      : undefined;
   const trace: Evidence[] = [];
   const tick = tree({
     due: manual || (!!due && Date.parse(due) <= now.getTime()),
     paused: source.paused || !!state?.paused,
     muted: isQuiet(state?.quiet, now),
     expired: !!rule.until && localInstant(rule.until) <= now,
+    late:
+      !!batch &&
+      rule.catchUpMinutes !== undefined &&
+      +now - batch.scheduled > rule.catchUpMinutes * 60000,
     guard: rule.guard,
     team: work ? workStatus(work) : rule.guard ? "missing" : undefined,
     remind: rule.mode === "remind",
@@ -203,6 +236,7 @@ export function calendarDecision(
   if (!tick.intent) throw new Error("Missing calendar decision");
   return {
     intent: tick.intent,
+    ...(batch ? { batch } : {}),
     reason: reason[tick.intent],
     trace,
     waiting: tick.status === "running",

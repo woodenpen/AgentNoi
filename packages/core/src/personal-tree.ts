@@ -14,6 +14,7 @@ import { workStatus } from "./work-plan.ts";
 
 const MAX_RULES = 12;
 export type TreeAction =
+  | { op: "reviewPreview"; at: string; until: string; id?: string }
   | { op: "calendar"; change: CalendarChange }
   | { op: "pause" | "resume" }
   | { op: "quiet"; range: string }
@@ -114,6 +115,10 @@ export class PersonalTree {
   dashboard(action?: TreeAction) {
     if (!this.active) throw new Error("请在运行中的助手里管理行为树。");
     const mailbox = this.ctx.mailbox();
+    if (action?.op === "reviewPreview") {
+      if (!mailbox) throw new Error("请先启动本机信箱。");
+      return this.snapshot({ advice: mailbox.future.preview(action.at, action.until, action.id) });
+    }
     if (action?.op === "calendar") {
       if (!mailbox) throw new Error("请先启动本机信箱。");
       const change = action.change;
@@ -122,7 +127,7 @@ export class PersonalTree {
     } else if (action) this.command(commandFor(action));
     return this.snapshot();
   }
-  private snapshot() {
+  private snapshot(preview?: { advice: import("./calendar-plan.ts").ReviewAdvice | undefined }) {
     const mailbox = this.ctx.mailbox();
     const { store, clock } = this.ctx;
     const state = this.load();
@@ -131,6 +136,7 @@ export class PersonalTree {
     return {
       paused: state.paused,
       calendar: mailbox?.calendar(),
+      ...(preview ? { reviewPreview: preview } : {}),
       quiet: state.quiet,
       muted: isQuiet(state.quiet, now),
       now: now.getTime(),
@@ -143,7 +149,16 @@ export class PersonalTree {
       }),
       teams: store.workTeams.recent().flatMap((run) => {
         const status = workStatus(run);
-        return status === "delivered" ? [] : [{ id: run.id, goal: title(run.goal), status }];
+        return status === "delivered"
+          ? []
+          : [
+              {
+                id: run.id,
+                goal: title(run.goal),
+                status,
+                steps: run.steps.map((s) => ({ key: s.key, task: title(s.task), state: s.state })),
+              },
+            ];
       }),
     };
   }
@@ -257,7 +272,29 @@ export class PersonalTree {
     const help = HELP[en ? 1 : 0];
     if ((!op || op === "help") && !arg) return help;
     if ((op === "list" || op === "why") && !arg) {
-      const rules = this.describe(state, now, op === "why");
+      const plans =
+        this.ctx
+          .mailbox()
+          ?.future.view()
+          .plans.filter((p) => p.phase === "active" || p.phase === "asking") ?? [];
+      const rules = [
+        this.describe(state, now, op === "why"),
+        ...plans.map((p) =>
+          [
+            en ? "Plan" : "自主计划",
+            p.id,
+            p.goal.slice(0, 70),
+            p.trigger
+              ? [en ? "After delivery" : "交付后", p.team, p.step].filter(Boolean).join(" / ")
+              : "",
+            p.nextAt ? dueLabel(p.nextAt) : "—",
+            p.question || p.next,
+            op === "why" ? p.decision.reason : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        ),
+      ].join("\n");
       const events = this.ctx.mailbox()?.calendar().events ?? [];
       if (!events.length) return rules;
       const rows = events
@@ -324,6 +361,9 @@ export class PersonalTree {
       }
     }
     store.setState(KEY, state, now);
+    const planner = this.ctx.mailbox()?.future;
+    if (op === "pause" || (op === "quiet" && isQuiet(state.quiet, now))) planner?.interrupt();
+    planner?.calendarChanged();
     this.arm(state);
     return this.describe(state, now, false);
   }

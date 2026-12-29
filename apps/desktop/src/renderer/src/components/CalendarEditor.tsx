@@ -38,6 +38,8 @@ export function CalendarEditor({
   const [clock, setClock] = useState(event?.when.kind === "daily" ? event.when.at : "09:00");
   const [days, setDays] = useState(event?.when.kind === "daily" ? (event.when.days ?? []) : []);
   const [hours, setHours] = useState(event?.when.kind === "every" ? event.when.hours : 4);
+  const [grace, setGrace] = useState(event?.catchUpMinutes ?? 0);
+  const limits = [5, 15, 30, 60, 180, 720, 1440];
   const [until, setUntil] = useState(event?.until?.replace(" ", "T") ?? "");
   const [team, setTeam] = useState(event?.guard?.team ?? "");
   const [guard, setGuard] = useState<"unfinished" | "delivered">(
@@ -63,6 +65,7 @@ export function CalendarEditor({
           : { kind: "every", hours },
       ...(once && team ? { guard: { team, when: guard } } : {}),
       ...(once && until ? { until } : {}),
+      ...(!once && grace ? { catchUpMinutes: grace } : {}),
     };
     if (await save({ op: "save", items: [item], replace })) close();
   };
@@ -211,6 +214,38 @@ export function CalendarEditor({
             </div>
             <p className="mt-1 text-ink-muted text-sm">留空即每天执行。</p>
           </div>
+        )}
+        {!once && (
+          <Field
+            label="错过后的补做时限"
+            hint={
+              grace
+                ? "以最近一轮为准。超时就跳过，下一轮沿原时间表执行。免打扰期间也会计时。"
+                : freq === "every"
+                  ? "恢复后最多补做一次，再从实际处理时间起算下次间隔。"
+                  : "恢复后最多补做一次，下一轮按原定日期和时间执行。"
+            }
+          >
+            <select
+              aria-label="错过后的补做时限"
+              className={inputClass}
+              value={grace}
+              onChange={(e) => setGrace(Number(e.target.value))}
+            >
+              <option value={0}>不限时，恢复后补一次</option>
+              {grace > 0 && !limits.includes(grace) && (
+                <option value={grace}>最多迟到 {grace} 分钟</option>
+              )}
+              {limits.map((n) => (
+                <option value={n} key={n}>
+                  最多迟到 {n < 60 ? `${n} 分钟` : `${n / 60} 小时`}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {once && event?.catchUpMinutes && (
+          <p className="text-sm text-warning-text">改为单次日程后，请用失效时间限制补做。</p>
         )}
         {once ? (
           <>

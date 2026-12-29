@@ -1,11 +1,9 @@
 // The desktop owns the conversation. QQ follows new deliveries and can be paused independently.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { QQChannel, type QQCredentials, type QQGateway, scanQQ } from "@agentherd/channel-qqbot";
 import type { SecretStore } from "@agentherd/core";
 import type { InboundSink, MessageRef, View } from "@agentherd/protocol";
 import QRCode from "qrcode";
-import { parse } from "yaml";
 import type { QQBotAction, QQBotState } from "./api.ts";
 import { type CliConfig, readConfig, writeConfig } from "./config.ts";
 
@@ -14,30 +12,25 @@ type Source = Saved["source"];
 
 export interface QQOptions {
   home: string;
-  userHome: string;
   secrets: SecretStore;
   changed: (state: QQBotState) => void;
   gateway?: (credentials: QQCredentials) => QQGateway;
   scan?: typeof scanQQ;
 }
 
-/** Read the single desktop plugin entry on explicit opt-in. Never propagate YAML parse excerpts. */
-export function dshBot(userHome: string): QQCredentials | undefined {
-  try {
-    const file = join(userHome, ".dsh", "profiles", "desktop", "cordis.patch.yml");
-    const rows: unknown = parse(readFileSync(file, "utf8"), { logLevel: "silent" });
-    if (!Array.isArray(rows)) return;
-    const matches = rows.filter((row) => row?.id === "im-qqbot");
-    if (matches.length !== 1) return;
-    const config = matches[0].config;
-    const appId = typeof config?.appId === "number" ? String(config.appId) : config?.appId;
-    const appSecret = config?.appSecret;
-    if (typeof appId !== "string" || typeof appSecret !== "string") return;
-    if ([appId, appSecret].every((value) => value.trim() && !value.trim().startsWith("${")))
-      return { appId: appId.trim(), appSecret: appSecret.trim() };
-  } catch {
-    return;
-  }
+/** Identify an app without copying its login or reading any other client's profile. */
+export function qqAppFingerprint(id: string): string {
+  return createHash("sha256")
+    .update(
+      `qqbot:${String(id)
+        .trim()
+        .replace(/^0+(?=\d)/, "")}`,
+    )
+    .digest("hex");
+}
+
+function dedicated(source: unknown): source is Source {
+  return source === "scan" || source === "manual";
 }
 
 const idle: QQBotState = { phase: "idle", bound: false };
@@ -62,8 +55,19 @@ export class QQLink {
 
   start(sink: InboundSink): void {
     this.sink = sink;
-    const saved = readConfig(this.opts.home).qqBot;
+    const { qqBot: saved, ...config } = readConfig(this.opts.home);
     if (!saved) return;
+    // A previously shared bot belongs to its original client. Never resume or import it.
+    if (!dedicated(saved.source)) {
+      const id = saved.binding?.data?.appId;
+      if (id)
+        config.qqReservedApps = [
+          ...new Set([...(config.qqReservedApps ?? []), qqAppFingerprint(id)]),
+        ];
+      writeConfig(this.opts.home, config);
+      this.set(idle);
+      return;
+    }
     if (saved.paused) this.set({ ...this.summary(saved), phase: "paused" });
     else this.connect(saved.source, saved);
   }
@@ -104,7 +108,8 @@ export class QQLink {
       this.close();
       writeConfig(this.opts.home, config);
       this.set(idle);
-      if (saved?.source === "scan") this.opts.secrets.delete(`qqbot:${saved.binding.data.appId}`);
+      if (saved && dedicated(saved.source))
+        this.opts.secrets.delete(`qqbot:${saved.binding.data.appId}`);
     } else if (action === "cancel" && !saved) {
       this.close();
       this.set(idle);
@@ -112,16 +117,34 @@ export class QQLink {
       writeConfig(this.opts.home, { ...config, qqBot: { ...saved, paused: true } });
       this.close();
       this.set({ ...this.summary(saved), phase: "paused" });
-    } else if (action === "resume" && saved && this.sink) {
+    } else if (action === "resume" && saved && dedicated(saved.source) && this.sink) {
       writeConfig(this.opts.home, { ...config, qqBot: { ...saved, paused: false } });
       this.connect(saved.source, saved);
-    } else if ((action === "scan" || action === "dsh") && !saved && this.sink) {
-      this.connect(action);
+    } else if (action === "scan" && !saved && this.sink) {
+      this.connect("scan");
+    } else if (typeof action === "object" && action.kind === "manual" && !saved && this.sink) {
+      const appId = typeof action.appId === "string" ? action.appId.trim() : "";
+      const appSecret = typeof action.appSecret === "string" ? action.appSecret.trim() : "";
+      if (
+        !/^\d{1,32}$/.test(appId) ||
+        !/^\S{1,512}$/.test(appSecret) ||
+        appSecret.startsWith("${")
+      ) {
+        this.close();
+        this.set({
+          phase: "failed",
+          bound: false,
+          source: "manual",
+          message: "请填写数字 AppID 和有效的 AppSecret。",
+        });
+      } else {
+        this.connect("manual", undefined, { appId, appSecret });
+      }
     }
     return this.state;
   }
 
-  private connect(source: Source, saved?: Saved): void {
+  private connect(source: Source, saved?: Saved, entered?: QQCredentials): void {
     this.close();
     const run = new AbortController();
     this.run = run;
@@ -135,14 +158,14 @@ export class QQLink {
       this.set({ ...base, phase: "failed", message });
     };
     const open = async () => {
-      const account = await this.credentials(source, run.signal, saved);
+      const account = entered ?? (await this.credentials(source, run.signal, saved));
       if (run.signal.aborted) return;
       if (!account || (saved && saved.binding.data.appId !== account.appId)) {
-        fail(
-          source === "dsh"
-            ? "未找到匹配的 DSH 桌面机器人。请检查 DSH 配置，或改用扫码绑定。"
-            : "找不到本机的机器人凭据，请解除绑定后重新扫码。",
-        );
+        fail("找不到本机的机器人凭据，请解除绑定后重新连接。");
+        return;
+      }
+      if (readConfig(this.opts.home).qqReservedApps?.includes(qqAppFingerprint(account.appId))) {
+        fail("这个机器人已留给其他应用。请为 AgentNoi 选择另一个机器人。");
         return;
       }
       this.set({ ...base, appId: account.appId });
@@ -170,11 +193,11 @@ export class QQLink {
         });
         if (run.signal.aborted) return;
         const paired = { binding, source };
-        if (source === "scan") this.opts.secrets.set(`qqbot:${account.appId}`, account.appSecret);
+        this.opts.secrets.set(`qqbot:${account.appId}`, account.appSecret);
         try {
           writeConfig(this.opts.home, { ...readConfig(this.opts.home), qqBot: paired });
         } catch (error) {
-          if (source === "scan") this.opts.secrets.delete(`qqbot:${account.appId}`);
+          this.opts.secrets.delete(`qqbot:${account.appId}`);
           throw error;
         }
         base = this.summary(paired);
@@ -199,12 +222,12 @@ export class QQLink {
     signal: AbortSignal,
     saved?: Saved,
   ): Promise<QQCredentials | undefined> {
-    if (source === "dsh") return dshBot(this.opts.userHome);
     if (saved) {
       const appId = saved.binding.data.appId;
       const appSecret = this.opts.secrets.get(`qqbot:${appId}`);
       return appId && appSecret ? { appId, appSecret } : undefined;
     }
+    if (source !== "scan") return undefined;
     const scanning: QQBotState = { phase: "scanning", bound: false, source };
     this.set(scanning);
     let version = 0;

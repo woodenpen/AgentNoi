@@ -6,6 +6,7 @@ import type {
   ModelService,
   ModelSettings,
   SecretStore,
+  TeamModel,
   TeamReplyFormat,
 } from "@agentherd/core";
 import { isSubscription, modelFor, modelKeyAccount } from "@agentherd/core";
@@ -456,9 +457,10 @@ export function teamModel(
   settings: ModelSettings,
   secrets: SecretStore,
   env?: Record<string, string>,
-): MemoryModel | undefined {
+): TeamModel | undefined {
   const choice = modelFor(settings, "herder");
-  return choice ? readyMemoryModels([choice], settings, secrets, env, 1024)[0] : undefined;
+  const ready = choice ? readyMemoryModels([choice], settings, secrets, env, 1024)[0] : undefined;
+  return ready ? { ...ready, workResponse: "structured" } : undefined;
 }
 
 export const researchTeamModel = teamModel;
