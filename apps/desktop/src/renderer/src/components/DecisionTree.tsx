@@ -57,6 +57,7 @@ function branch(node: Node) {
         ? [e.guard.when === "unfinished" ? "任务已交付就取消催办" : "任务未交付就继续等待"]
         : []),
       ...(e.until ? [`超过 ${e.until.replace("T", " ")} 就跳过`] : []),
+      ...(e.catchUpMinutes ? [`多轮只判断最近一次，迟到超过 ${e.catchUpMinutes} 分钟就跳过`] : []),
       "暂停或免打扰时推迟",
       e.mode === "work" ? "条件满足，交给主代理" : "条件满足，直接提醒",
     ],

@@ -136,3 +136,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0130](0130-team-call-limits.md) | Share a call limit across text workers | Accepted in AgentNoi |
 | [0131](0131-text-review.md) | Review one delivery before it can be used | Accepted in AgentNoi |
 | [0132](0132-review-availability.md) | Give the owner a checkable alternative for a pinned review | Accepted in AgentNoi |
+| [0133](0133-calendar-catch-up.md) | Limit how late a recurring action can run | Accepted in AgentNoi |

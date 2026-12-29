@@ -407,6 +407,8 @@ Recompute flexible checks when calendar constraints change, in earliest deadline
 
 [ADR 0132](../adr/0132-review-availability.md) keeps pinned conflicts visible while permitting a fresh owner-approved repair. A review without a free slot keeps its draft for calendar reflow. The owner can extend an active plan on desktop without changing the call budget. No preview, repair or extension counts as a timing preference.
 
+[ADR 0133](../adr/0133-calendar-catch-up.md) lets the owner restrict catch-up for a recurring event. Evaluate only the latest missed occurrence and skip it when it is too old. A limit keeps the original interval phase. A manual request leaves the next automatic run intact. Calendar history includes the merged range, count and outcome.
+
 ### Notices
 
 Not every notice rings the owner's phone ([ADR 0061](../adr/0061-small-news-on-the-board.md)).

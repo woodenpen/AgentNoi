@@ -17,8 +17,8 @@ import { useApp } from "../store";
 import { CalendarEditor } from "./CalendarEditor";
 import { CalendarPlan } from "./CalendarPlan";
 import {
-  agenda,
   type CalendarProps,
+  compactAgenda,
   day,
   type EventRow,
   localDate,
@@ -58,7 +58,11 @@ function Records({ items }: { items: History }) {
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{entry.title}</p>
             <p className="mt-1 text-ink-muted text-sm">
-              原定 {stamp(entry.scheduled).replace("T", " ")} · {entry.reason}
+              {entry.combined
+                ? `合并 ${entry.combined.count} 轮 · ${stamp(entry.combined.first).slice(5).replace("T", " ")} 至 ${stamp(entry.scheduled).slice(5).replace("T", " ")}`
+                : `原定 ${stamp(entry.scheduled).replace("T", " ")}`}{" "}
+              · {entry.reason}
+              {entry.catchUpMinutes && ` · 补做时限 ${entry.catchUpMinutes} 分钟`}
             </p>
           </div>
           <Badge
@@ -112,18 +116,12 @@ export function CalendarWorkspace({
   const firstWarning = warnings[0];
   const days = weekDays.map((name, i) => {
     const at = day(week, i);
-    const slots = agenda(view, at);
+    const slots = compactAgenda(view, at);
     const records = history.filter((e) => day(e.at) === at);
     return { at, name, slots, records };
   });
   const current = days.find((d) => d.at === selected) ?? days[0];
-  const counts = new Map<string, number>();
-  const unique = current.slots.filter((s) => {
-    const id = "future" in s ? s.future.id : "event" in s ? s.event.id : s.rule.id;
-    const count = counts.get(id) ?? 0;
-    counts.set(id, count + 1);
-    return !count;
-  });
+  const unique = current.slots;
   const follow = view.rules.filter((r) => r.kind === "after");
   const openRules = (id?: string) => {
     setTab("rules");
@@ -371,7 +369,7 @@ export function CalendarWorkspace({
                           ? "交付后跳过"
                           : "等交付后执行"
                         : undefined;
-                  const reps = counts.get(id) ?? 1;
+                  const reps = slot.reps ?? 1;
                   return (
                     <div key={id} className="flex items-center gap-1 pr-2">
                       <button
@@ -389,6 +387,7 @@ export function CalendarWorkspace({
                           </span>
                           <span className="mt-1 block truncate text-ink-muted text-sm">
                             {work ? "主代理执行" : "提醒我"} · {reason}
+                            {e?.catchUpMinutes ? ` · 最多迟到 ${e.catchUpMinutes} 分钟` : ""}
                             {reps > 1 ? ` · 当天 ${reps} 次` : ""}
                             {e?.until
                               ? " · " +

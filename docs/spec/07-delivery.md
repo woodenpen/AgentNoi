@@ -216,6 +216,10 @@ obsolete check and dispatch the review once. Confirm that an expired or unavaila
 action never masquerades as completed work. Inspect the history and the owner command.
 Check weekly projections with [the desktop tests](../../apps/desktop/test/calendar-days.test.ts).
 
+### E2E-NOI-CATCHUP — Decide once after a missed recurrence
+
+Simulate a stopped mailbox, three missed intervals, and a restart just inside the configured window. Dispatch the latest occurrence at most once and keep the next fixed boundary. Outside the window, retain a skipped record without a notification or model call. Verify default behavior, quiet hours, no model, owner runs and limit-only edits in the [calendar lifecycle](../../packages/core/test/calendar.test.ts). Compare local weekday and interval arithmetic with [iterated occurrences](../../packages/core/test/schedule-window.test.ts). Check the [weekly display](../../apps/desktop/test/calendar-days.test.ts) against expanded reminders.
+
 ### E2E-NOI-FUTURE — Maintain a delegated goal
 
 Use [a synthetic team and a local clock](../../packages/core/test/future-plans.test.ts).

@@ -22,7 +22,7 @@ export function day(at: number, offset = 0) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset).getTime();
 }
 export function defaultStart(now: number, selected: number) {
-  if (day(selected) > day(now)) return day(selected) + 9 * 3600_000;
+  if (day(selected) > day(now)) return new Date(selected).setHours(9, 0, 0, 0);
   return Math.ceil((now + 10 * 60_000) / 900000) * 900000;
 }
 
@@ -39,49 +39,73 @@ type Slot = { at: number } & (
   | { rule: TreeView["rules"][number] }
   | { future: import("./FuturePlans").Plan }
 );
-/** Project occurrences, without creating extra timers. Keep an overdue run visible today. */
-export function agenda(view: TreeView, date: number): Slot[] {
+/** One display row per source. An overdue occurrence is shown once today,
+ * followed by the exact count of future ones within this local day. */
+export function compactAgenda(view: TreeView, date: number) {
+  return projectDay(view, date, true);
+}
+/** Expanded dates for callers that need individual times. */
+export function agenda(view: TreeView, date: number) {
+  return projectDay(view, date, false);
+}
+function projectDay(view: TreeView, date: number, compact: boolean) {
   const from = day(date),
     to = day(date, 1),
     today = day(view.now);
-  const slots: Slot[] = [];
+  const slots: (Slot & { reps?: number })[] = [];
   if (from < today) return slots;
-  function repeat(first: number, interval: number, append: (at: number) => void) {
-    if (first < from && today === from) append(first);
+
+  function series(slot: Slot, interval = 0) {
+    const first = slot.at;
+    if (first >= to) return;
+    const overdue = first <= view.now && from === today;
+    const pending = first >= from || overdue;
     if (!interval) {
-      if (first >= from && first < to) append(first);
+      if (pending) slots.push(slot);
       return;
     }
-    const next =
-      first + Math.max(0, Math.ceil((Math.max(view.now, from) - first) / interval)) * interval;
-    if (first >= from && first < view.now) append(first);
-    for (let t = next; t < to; t += interval) append(t);
+    const after = Math.max(from, view.now + 1);
+    const start = first + Math.max(0, Math.ceil((after - first) / interval)) * interval;
+    const count = Math.max(0, Math.ceil((to - start) / interval));
+    if (compact) {
+      if (overdue || count)
+        slots.push({ ...slot, at: overdue ? first : start, reps: count + Number(overdue) });
+    } else {
+      if (overdue) slots.push(slot);
+      for (let i = 0; i < count; i++) slots.push({ ...slot, at: start + i * interval });
+    }
   }
   for (const event of view.calendar?.events ?? []) {
-    const { next, when } = event;
+    const { when } = event;
+    const next = event.decision?.batch?.scheduled ?? event.next;
     if (next === undefined) continue;
-    const put = (at: number) => {
-      slots.push({ event, at });
-    };
-    if (event.paused) {
-      repeat(next, 0, put);
+    if (event.paused || when.kind !== "daily") {
+      series(
+        { event, at: next },
+        !event.paused && when.kind === "every" ? Math.trunc(when.hours * 3600000) : 0,
+      );
       continue;
     }
-    if (when.kind === "daily") {
-      const d = new Date(from);
-      if (next < from && today === from) put(next);
-      if (when.days && !when.days.includes(d.getDay() || 7)) continue;
-      const [hour, minute] = when.at.split(":").map(Number);
-      const at = d.setHours(hour, minute, 0, 0);
-      if (at >= next && at < to) put(at);
-    } else repeat(next, when.kind === "every" ? when.hours * 3600000 : 0, put);
+    const d = new Date(from);
+    const overdue = next < from && today === from;
+    const [hour, minute] = when.at.split(":").map(Number);
+    const at = d.setHours(hour, minute, 0, 0);
+    const planned =
+      (!when.days || when.days.includes(d.getDay() || 7)) &&
+      at >= next &&
+      at < to &&
+      (!overdue || at > view.now);
+    if (overdue && planned && compact) slots.push({ event, at: next, reps: 2 });
+    else {
+      if (overdue) slots.push({ event, at: next });
+      if (planned) slots.push({ event, at });
+    }
   }
-  for (const p of view.calendar?.future?.plans ?? []) {
-    if (p.nextAt !== undefined) repeat(p.nextAt, 0, (at) => slots.push({ future: p, at }));
+  for (const future of view.calendar?.future?.plans ?? []) {
+    if (future.nextAt !== undefined) series({ future, at: future.nextAt });
   }
-  for (const rule of view.rules) {
-    if (rule.kind === "after") continue;
-    repeat(rule.due, rule.kind === "remind" ? rule.repeat : 0, (at) => slots.push({ rule, at }));
-  }
+  for (const rule of view.rules)
+    if (rule.kind !== "after")
+      series({ rule, at: rule.due }, rule.kind === "remind" ? rule.repeat : 0);
   return slots.sort((a, b) => a.at - b.at);
 }

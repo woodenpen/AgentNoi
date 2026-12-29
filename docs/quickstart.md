@@ -93,6 +93,10 @@ Under **自主计划 → 时间偏好**, set or clear a preferred hour. Local su
 
 A flexible review without space keeps the draft until the calendar changes. Choose **延长截止时间** to move an active deadline up to 31 days from now. The existing call allowance stays in effect. Ended plans cannot be extended.
 
+**After sleep.** In **行为树 → 新建日程**, select a repeating schedule and choose **错过后的补做时限**. Suppose a two-hour reminder was due at 10:00, 12:00 and 14:00, with a 15-minute limit. At 14:12 it runs once for 14:00. At 14:22 it skips all three. The next slot is 16:00 either way. Quiet hours count toward lateness. The calendar history shows the combined range and outcome.
+
+Without a limit, the host still combines missed occurrences and counts the next interval from actual handling. For a single event, set an expiry time. Processing needs a powered-on computer and a running local service.
+
 Open **行为树** in the sidebar. The local calendar and Mailbox show the same timers.
 All dates use the computer's clock. External calendars are separate.
 
